@@ -1,10 +1,10 @@
-# 🛒 Alhaji Rabiu Global Entreprises - POS & Inventory Management
+# 🛒 ABU MUHSEEN COMMUNICATIONS - POS & Inventory Management
 
-v2.1.0 is the **fully unlocked custom build** for **Alhaji Rabiu Global Entreprises** (formerly Rabiu Entreprises). POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
+v2.1.1 is the **fully unlocked custom build** for **ABU MUHSEEN COMMUNICATIONS** (formerly Rabiu Entreprises). POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
 
 A modern, full-featured **Point of Sale (POS) and Inventory Management System** built specifically for supermarkets and coldstores. This desktop application combines the power of **React**, **TypeScript**, and **Tauri** to deliver a fast, secure, and user-friendly business management solution.
 
-![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)
+![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 
@@ -32,20 +32,22 @@ A modern, full-featured **Point of Sale (POS) and Inventory Management System** 
 - **Session Management**: Secure login/logout with user tracking
 
 ### 📊 Reports & Analytics
+- **Two Report Tabs**: **Financial Record** (P&L statement, default) and **Ledger** (traditional account notebook)
 - **Sales Reports**: Daily, weekly, monthly revenue tracking
 - **Customer Analytics**: Purchase history and loyalty point management  
 - **Inventory Reports**: Stock levels, reorder alerts, product performance
 - **Financial Statements**: Revenue, expenses, profit/loss tracking
+- **Ledger**: Daily / weekly / monthly / custom date-interval stock-and-sales book with `Date | Items | Debit | Credit` columns. Debit opens the day with the Maximum Stock Value and records each added-stock event; credit records Sales by Cash, POS/Card, Transfer and Credit. `Value of Stock − Total Sales = Balance c/d`, carried forward as the next day's `Balance b/d` until the next inventory addition. Restocks and sales update the page instantly; A4 print preview (PNG/PDF) and CSV export share the financial statement's letterhead and footer.
 - **Export Capabilities**: Data export for external analysis
 
 ### 🧾 Receipt & Printing
 - **Thermal Printer Support**: 58mm and 80mm thermal receipt printers
 - **Customizable Receipts**: Store branding, logos, custom messages
-- **Print Settings**: Configurable paper width, density, auto-print options
+- **Print Settings**: Configurable paper width and auto-print options
 - **Receipt Preview**: Screen preview before printing
 
 ### 🎨 Modern User Interface
-- **6 Beautiful Themes**: Light and dark themes with professional color schemes
+- **7 Beautiful Themes**: Light, dark and Storebox themes with professional color schemes
 - **Responsive Design**: Works perfectly on different screen sizes
 - **Accessibility**: WCAG compliant with excellent text contrast
 - **Font Customization**: Multiple font families and sizes
@@ -68,8 +70,8 @@ A modern, full-featured **Point of Sale (POS) and Inventory Management System** 
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/ABugDrone/Small-Business-Sales-and-Inventory-system-Desktop-APP.git
-   cd Small-Business-Sales-and-Inventory-system-Desktop-APP
+   git clone https://github.com/ABugDrone/joainas-supermarket-pos.git
+   cd joainas-supermarket-pos
    ```
 
 2. **Install dependencies**
@@ -188,9 +190,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🏢 About
 
 **Developed by**: Dronebug Technologies & Services  
-**For**: Alhaji Rabiu Global Entreprises  
-**Head Office**: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.  
-**Phone / WhatsApp**: +2348030732220  
+**For**: ABU MUHSEEN COMMUNICATIONS  
+**Head Office**: Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.  
+**Phone / WhatsApp**: +2347064543109 / +2348132797643  
 **Purpose**: Modern retail management solution
 
 ## 📞 Support

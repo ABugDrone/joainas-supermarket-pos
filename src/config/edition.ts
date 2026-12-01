@@ -1,16 +1,18 @@
-// Alhaji Rabiu Global Entreprises v2.1.0 — full/professional custom build.
-// Formerly Rabiu Entreprises; the old name is kept only in migration logic
-// and release notes, never in the app UI. Built on trusted-clock hardening,
-// currency selection, the installment ledger, service units, box-first sale
-// lines, discounts/coupons and box-derived wholesale piece pricing.
+// ABU MUHSEEN COMMUNICATIONS v2.1.1 — full/professional custom build.
+// Built on the fully unlocked v2.1.0 custom release: trusted-clock hardening,
+// currency selection, installment ledger, service units, box-first sale lines,
+// discounts/coupons, box-derived wholesale piece pricing, and the new Reports
+// Ledger tab. Formerly Alhaji Rabiu Global Entreprises / Rabiu Entreprises;
+// those old names are kept only in migration logic and release notes, never
+// in the app UI.
 
 export const EDITION = {
-  appName: 'Alhaji Rabiu Global Entreprises',
-  shortName: 'Alhaji Rabiu Global Entreprises',
-  version: '2.1.0',
+  appName: 'ABU MUHSEEN COMMUNICATIONS',
+  shortName: 'ABU MUHSEEN COMMUNICATIONS',
+  version: '2.1.1',
   editionLabel: 'Full Build',
   isOpenSource: false,
-  // All themes are unlocked. STOREBOX WHITE matches the old Rabiu build.
+  // All themes are unlocked. STOREBOX WHITE matches the earlier custom build.
   defaultThemeId: 'storebox-white' as const,
   openSourceThemeIds: [] as readonly string[],
   // This is a fully unlocked custom build: no upsell, no upgrade price.
@@ -18,7 +20,7 @@ export const EDITION = {
   premiumPriceEUR: '',
   premiumPriceNGN: '',
   premiumPriceNote: '',
-  upgradeTarget: 'Alhaji Rabiu Global Entreprises Full Build',
+  upgradeTarget: 'ABU MUHSEEN COMMUNICATIONS Full Build',
   // Developer/support contact stays with Dronebug Technologies & Services.
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
@@ -30,12 +32,12 @@ export const EDITION = {
 export const BRAND_EXPANSION = 'Inventory Management System';
 
 /**
- * v2.1.0 — one identity everywhere: app, window, backups, receipts and
- * financial reports all read "Alhaji Rabiu Global Entreprises".
+ * v2.1.1 — one identity everywhere: app, window, backups, receipts,
+ * financial records and the ledger all read "ABU MUHSEEN COMMUNICATIONS".
  * The header name is user-configurable in Hardware Config; these are defaults.
  */
-export const BRANDED_DOCUMENT_NAME = 'Alhaji Rabiu Global Entreprises';
-export const BRANDED_NAME_LINE = 'Alhaji Rabiu Global Entreprises';
+export const BRANDED_DOCUMENT_NAME = 'ABU MUHSEEN COMMUNICATIONS';
+export const BRANDED_NAME_LINE = 'ABU MUHSEEN COMMUNICATIONS';
 export const BRANDED_NICKNAME_LINE = '';
 
 /** Every feature is already unlocked; these strings remain for safe imports. */

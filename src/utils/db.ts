@@ -10,6 +10,7 @@ import {
   AuditLog,
   Category,
   DebtEntry,
+  StockMovement,
 } from '../types';
 
 // Tauri runtime detection — the SQL plugin only exists inside the desktop shell.
@@ -289,6 +290,21 @@ const SCHEMA_CREATES: string[] = [
     value TEXT NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   )`,
+  // v2.1.1 — additive stock-addition event log used by the Reports Ledger.
+  `CREATE TABLE IF NOT EXISTS stock_movements (
+    id TEXT PRIMARY KEY NOT NULL,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    cartons_added REAL NOT NULL DEFAULT 0.0,
+    loose_pieces_added REAL NOT NULL DEFAULT 0.0,
+    unit TEXT NOT NULL DEFAULT '',
+    value REAL NOT NULL DEFAULT 0.0,
+    movement_type TEXT NOT NULL DEFAULT 'ADD_STOCK',
+    recorded_by TEXT NOT NULL DEFAULT '',
+    movement_date TEXT NOT NULL,
+    movement_time TEXT NOT NULL DEFAULT '',
+    movement_timestamp INTEGER NOT NULL
+  )`,
 ];
 
 const SCHEMA_INDEXES: string[] = [
@@ -313,6 +329,7 @@ const SCHEMA_INDEXES: string[] = [
   'CREATE INDEX IF NOT EXISTS idx_expenditures_date ON expenditures(expense_date)',
   'CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(log_timestamp DESC)',
   'CREATE INDEX IF NOT EXISTS idx_audit_logs_username ON audit_logs(username)',
+  'CREATE INDEX IF NOT EXISTS idx_stock_movements_date ON stock_movements(movement_date)',
 ];
 
 async function tableColumnNames(d: Database, table: string): Promise<string[]> {
@@ -1692,6 +1709,54 @@ export async function dbSaveAuditLogs(logs: AuditLog[]): Promise<void> {
 
 export async function dbAppendAuditLogs(logs: AuditLog[]): Promise<void> {
   await dbSaveAuditLogs(logs);
+}
+
+// ============================================================
+// STOCK MOVEMENTS (v2.1.1 Reports Ledger)
+// ============================================================
+
+export async function dbLoadStockMovements(): Promise<StockMovement[]> {
+  const d = await getDb();
+  if (!d) return [];
+  const rows = await d.select<any[]>(
+    'SELECT * FROM stock_movements ORDER BY movement_timestamp ASC'
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    productId: String(r.product_id ?? ''),
+    productName: String(r.product_name ?? ''),
+    cartonsAdded: Number(r.cartons_added || 0),
+    loosePiecesAdded: Number(r.loose_pieces_added || 0),
+    unit: String(r.unit ?? ''),
+    value: Number(r.value || 0),
+    movementType: r.movement_type === 'NEW_PRODUCT' ? 'NEW_PRODUCT' : 'ADD_STOCK',
+    recordedBy: String(r.recorded_by ?? ''),
+    date: String(r.movement_date ?? ''),
+    time: String(r.movement_time ?? ''),
+    timestamp: Number(r.movement_timestamp || 0),
+  }));
+}
+
+const STOCK_MOVEMENT_COLUMNS: ColumnSpec[] = [
+  { col: 'product_id', value: (m: StockMovement) => m.productId },
+  { col: 'product_name', value: (m: StockMovement) => m.productName },
+  { col: 'cartons_added', value: (m: StockMovement) => m.cartonsAdded },
+  { col: 'loose_pieces_added', value: (m: StockMovement) => m.loosePiecesAdded },
+  { col: 'unit', value: (m: StockMovement) => m.unit },
+  { col: 'value', value: (m: StockMovement) => m.value },
+  { col: 'movement_type', value: (m: StockMovement) => m.movementType },
+  { col: 'recorded_by', value: (m: StockMovement) => m.recordedBy },
+  { col: 'movement_date', value: (m: StockMovement) => m.date },
+  { col: 'movement_time', value: (m: StockMovement) => m.time },
+  { col: 'movement_timestamp', value: (m: StockMovement) => m.timestamp },
+];
+
+/** Append-only: never prune the table, so an old restock can never disappear. */
+export async function dbSaveStockMovements(movements: StockMovement[]): Promise<void> {
+  if (movements.length === 0) return;
+  const d = await getDb();
+  if (!d) return;
+  await upsertRows(d, 'stock_movements', 'id', STOCK_MOVEMENT_COLUMNS, movements);
 }
 
 // ============================================================

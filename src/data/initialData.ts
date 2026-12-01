@@ -288,18 +288,18 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // v2.1.0 full custom build: Alhaji Rabiu Global Entreprises business
+  // v2.1.1 full custom build: ABU MUHSEEN COMMUNICATIONS business
   // defaults, still fully editable in Hardware Config -> Receipt Printer.
   // Receipts and statements render these values, not a fixed nickname.
-  storeName: 'Alhaji Rabiu Global Entreprises',
+  storeName: 'ABU MUHSEEN COMMUNICATIONS',
   tagline: 'Inventory Management System',
-  address: 'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.',
-  phone: '+2348030732220',
-  receiptHeaderNote: 'WELCOME TO Alhaji Rabiu Global Entreprises',
+  address: 'Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.',
+  phone: '+2347064543109 / +2348132797643',
+  receiptHeaderNote: 'WELCOME TO ABU MUHSEEN COMMUNICATIONS',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'Alhaji Rabiu Global Entreprises',
+  businessName: 'ABU MUHSEEN COMMUNICATIONS',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.1.0 Alhaji Rabiu Global Entreprises Full Build (React + Vite + Tauri Engine)',
+  appVersion: 'v2.1.1 ABU MUHSEEN COMMUNICATIONS Full Build (React + Vite + Tauri Engine)',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

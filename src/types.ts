@@ -395,3 +395,34 @@ export interface StoreDeveloperInfo {
   phone: string;
   appVersion: string;
 }
+
+/**
+ * v2.1.1 — one persisted event per inventory addition. Older builds only
+ * updated `Product.stockQty` and wrote a free-text audit line, so the Reports
+ * Ledger had no dated stock history to show. This table is additive: no
+ * existing table or business row is altered.
+ */
+export interface StockMovement {
+  id: string;
+  productId: string;
+  productName: string;
+  /** Whole cartons/packs (or plain units) added. */
+  cartonsAdded: number;
+  /** Loose pieces added for carton/pack products. */
+  loosePiecesAdded: number;
+  unit: string;
+  /** Retail value of the added stock — the debit posted to the ledger. */
+  value: number;
+  movementType: 'ADD_STOCK' | 'NEW_PRODUCT';
+  recordedBy: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm:ss
+  timestamp: number; // epoch ms
+}
+
+/** v2.1.1 — opening book value, snapshotted once at first 2.1.1 launch. */
+export interface LedgerBaseline {
+  date: string; // YYYY-MM-DD — the day the books open
+  value: number; // stock on hand × retail price
+  createdAt: number; // epoch ms; sales older than this stay in the old books
+}

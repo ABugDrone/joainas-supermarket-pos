@@ -9,8 +9,11 @@ import {
   UserRole,
   Category,
   DebtEntry,
+  StockMovement,
 } from './types';
 import { deductSoldStock } from './utils/stock';
+import { diffStockAddition, newProductStock } from './utils/ledger';
+import { recordStockMovement } from './utils/stockMovements';
 import {
   loadProducts,
   saveProducts,
@@ -45,6 +48,8 @@ import {
   isSetupDoneSync,
   getClockGate,
   reanchorClock,
+  loadStockMovements,
+  loadLedgerBaseline,
 } from './utils/storage';
 
 import { ToastProvider, useToast } from './components/Toast';
@@ -54,7 +59,7 @@ import { POSModule } from './components/POSModule';
 import { InventoryModule } from './components/InventoryModule';
 import { CustomerModule } from './components/CustomerModule';
 import { SalesRecords } from './components/SalesRecords';
-import { FinancialReports } from './components/FinancialReports';
+import { ReportsSection } from './components/ReportsSection';
 import { ExpenseModule } from './components/ExpenseModule';
 import { ThermalPrinterSettings } from './components/ThermalPrinterSettings';
 // Lazy-load Analytics (chart.js + react-chartjs-2) so a chart failure can
@@ -98,7 +103,7 @@ import {
 // and all 1.4.9-line modules are unlocked). Single local fallback user only
 // used when no session exists yet.
 const OPEN_SOURCE_USER: User = {
-  id: 'alhaji-rabiu-global-entreprises-local-user',
+  id: 'abu-muhseen-communications-local-user',
   fullName: 'Administrator',
   username: 'admin',
   password: '',
@@ -122,6 +127,8 @@ function MainAppContent() {
   const [customers, setCustomers] = useState<Customer[]>(() => loadCustomers());
   const [debtEntries, setDebtEntries] = useState<DebtEntry[]>(() => loadDebtEntries());
   const [sales, setSales] = useState<SaleRecord[]>(() => loadSales());
+  // v2.1.1 — Ledger stock events. Re-renders the moment a restock lands.
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>(() => loadStockMovements());
   const [expenditures, setExpenditures] = useState<Expenditure[]>(() => loadExpenditures());
   const [printerConfig, setPrinterConfig] = useState<ThermalPrinterConfig>(() => loadPrinterConfig());
   const [users, setUsers] = useState<User[]>(() => loadUsers());
@@ -223,6 +230,7 @@ function MainAppContent() {
       if (c.length > 0) setCustomers([...c]);
       if (s.length > 0) setSales([...s]);
       if (e.length > 0) setExpenditures([...e]);
+      setStockMovements([...loadStockMovements()]);
       const cats = loadCategories();
       if (cats.length > 0) setCategories([...cats]);
       setUsers([...loadUsers()]);
@@ -316,21 +324,51 @@ function MainAppContent() {
     setIsReceiptModalOpen(true);
   };
 
+  // v2.1.1 — every positive stock delta becomes a dated Ledger debit row.
+  // Sales never call this; they are credited separately from SaleRecord.
+  const recordProductMovement = (
+    before: Product | null,
+    after: Product,
+    movementType: 'ADD_STOCK' | 'NEW_PRODUCT'
+  ) => {
+    const delta = movementType === 'NEW_PRODUCT'
+      ? newProductStock(after)
+      : before
+        ? diffStockAddition(before, after)
+        : null;
+    if (!delta) return;
+    recordStockMovement({
+      productId: after.id,
+      productName: after.name,
+      cartonsAdded: delta.cartonsAdded,
+      loosePiecesAdded: delta.loosePiecesAdded,
+      unit: after.unit,
+      value: delta.value,
+      movementType,
+      recordedBy: currentUser?.username || 'System',
+    });
+  };
+
   // Product CRUD — functional updaters to avoid stale closures
   const handleAddProduct = (newProd: Product) => {
+    recordProductMovement(null, newProd, 'NEW_PRODUCT');
     setProducts((prev) => {
       const updated = [newProd, ...prev];
       saveProducts(updated);
       return updated;
     });
+    setStockMovements([...loadStockMovements()]);
   };
 
   const handleUpdateProduct = (updatedProd: Product) => {
+    const before = products.find((p) => p.id === updatedProd.id) || null;
+    recordProductMovement(before, updatedProd, 'ADD_STOCK');
     setProducts((prev) => {
       const updated = prev.map((p) => (p.id === updatedProd.id ? updatedProd : p));
       saveProducts(updated);
       return updated;
     });
+    setStockMovements([...loadStockMovements()]);
   };
 
   const handleDeleteProduct = (id: string) => {
@@ -341,8 +379,16 @@ function MainAppContent() {
 
   // Bulk update (used by the Barcode Generator to assign barcodes in batch).
   const handleUpdateProducts = (updatedProducts: Product[]) => {
+    const beforeById = new Map<string, Product>(products.map((p) => [p.id, p] as [string, Product]));
+    updatedProducts.forEach((p) => {
+      const before = beforeById.get(p.id) || null;
+      if (before) recordProductMovement(before, p, 'ADD_STOCK');
+    });
     setProducts(updatedProducts);
     saveProducts(updatedProducts);
+    if (stockMovements.length !== loadStockMovements().length) {
+      setStockMovements([...loadStockMovements()]);
+    }
   };
 
   // Customer CRUD
@@ -805,10 +851,12 @@ function MainAppContent() {
             example='It answers: "How much did I really make in August after removing expenses?" — sales minus costs, on one page.'
           />
         ) : (
-          <FinancialReports
+          <ReportsSection
             sales={sales}
             expenditures={expenditures}
             products={products}
+            stockMovements={stockMovements}
+            ledgerBaseline={loadLedgerBaseline()}
             currentUser={currentUser.username}
             currentUserRole={currentUser.role}
           />
@@ -959,7 +1007,7 @@ export default function App() {
   const [licenseAccepted, setLicenseAcceptedState] = useState<boolean>(() => isLicenseAccepted());
   const [licenseAction, setLicenseAction] = useState<'agree' | 'decline' | null>(null);
 
-  // License key activation gate (Alhaji Rabiu Global Entreprises edition ONLY).
+  // License key activation gate (ABU MUHSEEN COMMUNICATIONS edition ONLY).
   // The free/open-source v2.1.0 build and customized-name bundles never
   // require a license — the gates below short-circuit via
   // requiresLicenseActivation.
@@ -1074,8 +1122,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Alhaji Rabiu Global Entreprises" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Alhaji Rabiu Global Entreprises</div>
+          <img src="/logo.png" alt="ABU MUHSEEN COMMUNICATIONS" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">ABU MUHSEEN COMMUNICATIONS</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Loading…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
@@ -1138,7 +1186,7 @@ export default function App() {
           <div className="w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl p-8 text-center text-slate-200">
             <h3 className="text-lg font-bold text-white mb-2">Agreement Declined</h3>
             <p className="text-sm text-slate-400 mb-6">
-              You must accept the license agreement to use Alhaji Rabiu Global Entreprises. The app will now close.
+              You must accept the license agreement to use ABU MUHSEEN COMMUNICATIONS. The app will now close.
             </p>
             <button
               onClick={() => {
@@ -1224,8 +1272,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Alhaji Rabiu Global Entreprises" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Alhaji Rabiu Global Entreprises</div>
+          <img src="/logo.png" alt="ABU MUHSEEN COMMUNICATIONS" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">ABU MUHSEEN COMMUNICATIONS</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Checking installation…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>

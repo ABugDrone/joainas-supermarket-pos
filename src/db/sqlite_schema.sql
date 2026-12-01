@@ -303,3 +303,23 @@ CREATE TABLE IF NOT EXISTS app_settings (
     value TEXT NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- --------------------------------------------------------------------
+-- 12. STOCK MOVEMENTS (v2.1.1 Reports Ledger)
+-- Append-only log of every inventory addition, valued at retail price.
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id TEXT PRIMARY KEY NOT NULL,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    cartons_added REAL NOT NULL DEFAULT 0.0,   -- whole cartons/packs (or plain units)
+    loose_pieces_added REAL NOT NULL DEFAULT 0.0, -- loose pieces for pack products
+    unit TEXT NOT NULL DEFAULT '',
+    value REAL NOT NULL DEFAULT 0.0,           -- retail value posted to the debit side
+    movement_type TEXT NOT NULL DEFAULT 'ADD_STOCK', -- ADD_STOCK | NEW_PRODUCT
+    recorded_by TEXT NOT NULL DEFAULT '',
+    movement_date TEXT NOT NULL,               -- YYYY-MM-DD
+    movement_time TEXT NOT NULL DEFAULT '',
+    movement_timestamp INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_stock_movements_date ON stock_movements(movement_date);

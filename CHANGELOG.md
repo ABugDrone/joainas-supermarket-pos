@@ -1,12 +1,30 @@
-# Alhaji Rabiu Global Entreprises POS System - Changelog
+# ABU MUHSEEN COMMUNICATIONS POS System - Changelog
+
+## Version 2.1.1 — ABU MUHSEEN COMMUNICATIONS Full Build (2026-12-01)
+
+### 🏪 Rebrand — ABU MUHSEEN COMMUNICATIONS
+- Every app, dashboard, window, installer, backup, receipt, financial statement, ledger and document identity now reads **ABU MUHSEEN COMMUNICATIONS**. The former names appear only here in release notes and in safe migration logic, never in the app UI.
+- Icons and logos are regenerated from `assets/abu_muhseen_logo.png`.
+- Receipt defaults are **Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.** and **Phone / WhatsApp: +2347064543109 / +2348132797643**. Business name, tagline, address, phone, header note and logo remain editable in Hardware Config.
+- Developer/support contact remains Dronebug Technologies & Services.
+- Continues the data-preserving in-place upgrade: the Tauri identifier `com.dronebug.dirms.desktop` and database file `senior_citizen_accessories.db` are unchanged. The additive branding migration now also recognises the previous Alhaji Rabiu Global Entreprises stock defaults; owner-customized values and all business rows are untouched.
+
+### 📓 Ledger tab in Reports
+- Reports now has two tabs: **Financial Record** (default) and **Ledger**.
+- The Ledger is a traditional account-notebook page with exactly four columns — **Date | Items | Debit | Credit** — using the same letterhead and footer as the Financial Statement.
+- Date picker supports **Daily**, **Weekly**, **Monthly** and a custom **Date Interval**. Daily shows one day's double-entry book; weekly/monthly/interval show one combined ledger with one opening, one set of sales totals and one closing balance.
+- Debit side opens the day with the **Maximum Stock Value** (stock on hand valued at retail price), then lists each **Added Stock** event with its date. Credit side lists **Sales by Cash**, **Sales by POS/Card**, **Sales by Transfer** and **Sales by Credit** (net totals; split payments divided by their entered cash/transfer amounts).
+- `Value of Stock − Total Sales = Balance c/d`; that **Balance b/d** opens the next 24 hours and carries forward until another inventory addition. Restocks appear in chronological order, so a restock made after a sale follows that day's sales rather than sitting directly under the opening balance.
+- Stock additions are now persisted in an additive `stock_movements` table, so every restock and every sale updates the ledger instantly. The opening baseline is snapshotted once at first v2.1.1 launch; older sales remain in the old books.
+- A4 print preview (PNG/PDF) and CSV export are available, with the same letterhead/footer.
 
 ## Version 2.1.0 — Alhaji Rabiu Global Entreprises Full Build (2026-11-26)
 
 ### 🏪 Rebrand — Alhaji Rabiu Global Entreprises, FKA Rabiu Entreprises
-- Every app, dashboard, window, installer, backup, receipt, financial statement and document identity now reads **Alhaji Rabiu Global Entreprises**. The old name appears only here in release notes and in safe migration logic, never in the app UI.
-- Icons and logos use the existing `assets/Rabiu Entreprises.png` artwork.
-- Receipt defaults are **Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.** and **Phone / WhatsApp: +2348030732220**. Business name, tagline, address, phone, header note and logo remain editable in Hardware Config.
-- Developer/support contact remains Dronebug Technologies & Services.
+- Every app, dashboard, window, installer, backup, receipt, financial statement and document identity read **Alhaji Rabiu Global Entreprises**.
+- Icons and logos used the existing `assets/Rabiu Entreprises.png` artwork.
+- Receipt defaults were the Palluja Market head-office address and +2348030732220.
+- Developer/support contact remained Dronebug Technologies & Services.
 
 ### 🔓 Fully unlocked full build
 - No license key, no activation screen, no PRO price and no locked-feature upgrade message.

@@ -9,6 +9,8 @@ import {
   UserRole,
   Category,
   DebtEntry,
+  StockMovement,
+  LedgerBaseline,
 } from '../types';
 import { INITIAL_PRINTER_CONFIG, DEFAULT_CATEGORIES, LEGACY_DEFAULT_CATEGORIES } from '../data/initialData';
 import {
@@ -66,6 +68,21 @@ import {
   getDbUrl,
   relocateDatabaseTo,
 } from './db';
+import {
+  adoptStockMovements,
+  clearStockMovements,
+  ensureLedgerBaseline,
+  flushStockMovementsToDb,
+  hydrateStockMovements,
+  loadLedgerBaseline,
+  loadStockMovements,
+  readLedgerBaselineFromDb,
+  readStockMovementsFromDb,
+  wipeStockMovementsFromDb,
+} from './stockMovements';
+
+// v2.1.1 — re-exported so App.tsx can read the Ledger state synchronously.
+export { loadLedgerBaseline, loadStockMovements };
 import {
   hydrateAnchor as hydrateTimeAnchor,
   checkWallClock,
@@ -424,6 +441,8 @@ interface AutosaveSnapshot {
   users?: User[];
   categories?: Category[];
   printerConfig?: ThermalPrinterConfig | null;
+  stockMovements?: StockMovement[];
+  ledgerBaseline?: LedgerBaseline | null;
   timestamp: number;
   version: number;
   appName?: string;
@@ -457,10 +476,12 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     users: cacheUsers,
     categories: cacheCategories,
     printerConfig: cachePrinterConfig,
+    stockMovements: loadStockMovements(),
+    ledgerBaseline: loadLedgerBaseline(),
     timestamp: Date.now(),
     version: 1,
-    appName: 'Alhaji Rabiu Global Entreprises',
-    appVersion: '2.1.0',
+    appName: 'ABU MUHSEEN COMMUNICATIONS',
+    appVersion: '2.1.1',
   };
 }
 
@@ -818,6 +839,7 @@ export async function persistAllToDatabase(force: boolean = false, timeoutMs: nu
     await step('users', () => dbSaveUsers([...cacheUsers]));
     await step('categories', () => dbSaveCategories([...cacheCategories]));
     await step('audit', () => dbSaveAuditLogs([...cacheAuditLogs]));
+    await step('stock-movements', () => flushStockMovementsToDb());
     if (cachePrinterConfig) {
       await step('printer', () => dbSavePrinterConfig({ ...cachePrinterConfig as ThermalPrinterConfig }));
     }
@@ -928,6 +950,9 @@ export function adoptBackupPayload(parsed: any): { sales: number; users: number;
     if (payload.printerConfig && !cachePrinterConfig) {
       cachePrinterConfig = payload.printerConfig;
     }
+    // v2.1.1 — Ledger events travel with a backup. Additive only; an older
+    // backup without these fields simply contributes nothing.
+    adoptStockMovements((payload as any).stockMovements);
 
     // Defensive assertion: merge must never modify live stock.
     for (const p of cacheProducts) {
@@ -1318,6 +1343,8 @@ export async function initStorage(): Promise<void> {
       categories,
       printerConfig,
       setupDone,
+      stockMovements,
+      ledgerBaselineRaw,
     ] = await Promise.all([
       guarded('products', [] as Product[], () => dbLoadProducts()),
       guarded('customers', [] as Customer[], () => dbLoadCustomers()),
@@ -1331,6 +1358,8 @@ export async function initStorage(): Promise<void> {
       guarded('categories', [] as Category[], () => dbLoadCategories()),
       guarded('printerConfig', null as ThermalPrinterConfig | null, () => dbLoadPrinterConfig()),
       guarded('setup-flag', null as string | null, () => dbGetSetting('admin_setup_done')),
+      guarded('stock-movements', [] as StockMovement[], () => readStockMovementsFromDb()),
+      guarded('ledger-baseline', null as string | null, () => readLedgerBaselineFromDb()),
     ]);
 
     cacheProducts = products;
@@ -1344,6 +1373,14 @@ export async function initStorage(): Promise<void> {
     cacheAuditLogs = auditLogs;
     cacheCategories = categories;
     cachePrinterConfig = printerConfig;
+    // v2.1.1 — hydrate the Ledger's append-only stock events and its one-time
+    // opening baseline BEFORE any sales are computed. Data-preserving: this
+    // only reads/mirrors the new additive table.
+    hydrateStockMovements(stockMovements, ledgerBaselineRaw);
+    ensureLedgerBaseline(cacheProducts);
+    debugLog(
+      `init: ledger — movements=${loadStockMovements().length} baseline=${loadLedgerBaseline()?.value ?? 'n/a'}`
+    );
     // The setup-completed flag is mirrored to localStorage as a safety net so
     // a freshly-upgraded database can never bounce the user back into the
     // first-time setup wizard. If the SQLite read fails for any reason the
@@ -2119,12 +2156,13 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.0 Alhaji Rabiu Global Entreprises upgrade: existing Rabiu / Joainas /
+// v2.1.1 ABU MUHSEEN COMMUNICATIONS upgrade: existing Rabiu / Joainas /
 // DIRMS Storebox installs still hold untouched old-brand defaults in SQLite
 // or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
 // customer, sale, user and audit rows are not touched by this migration.
 const LEGACY_BRAND_DEFAULTS = [
+  'Alhaji Rabiu Global Entreprises',
   'Rabiu Entreprises',
   'Joainas Mart',
   'Joainas Supermarket & Coldstore',
@@ -2134,17 +2172,19 @@ const LEGACY_BRAND_DEFAULTS = [
   'DIRMS Storebox',
 ];
 const LEGACY_ADDRESS_DEFAULTS = [
+  'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.',
   'Rabiu Entreprises.',
   'Rabiu Entreprises',
   'Joainas Mart.',
   'DIRMS Storebox.',
 ];
-const LEGACY_PHONE_DEFAULTS = ['', '+2347035716349', '2347035716349'];
+const LEGACY_PHONE_DEFAULTS = ['', '+2348030732220', '+2347035716349', '2347035716349'];
 const LEGACY_TAGLINE_DEFAULTS = [
   'DroneBug Inventory & Records Management System',
   'Inventory Management System',
 ];
 const LEGACY_HEADER_NOTE_DEFAULTS = [
+  'WELCOME TO Alhaji Rabiu Global Entreprises',
   'WELCOME TO Rabiu Entreprises',
   'WELCOME TO Joainas Mart',
   'WELCOME TO DIRMS Storebox',
@@ -2613,6 +2653,7 @@ export const resetAllSystemData = async (): Promise<void> => {
   cacheExpenditures = [];
   cacheCategories = [...DEFAULT_CATEGORIES];
   cacheAuditLogs = [];
+  clearStockMovements();
   // Single file replaces old snapshot so the cleared state is what reloads.
   saveAutosaveSnapshot();
   if (isTauriRuntime()) {
@@ -2623,6 +2664,8 @@ export const resetAllSystemData = async (): Promise<void> => {
       await dbSaveExpenditures([]);
       await dbSaveCategories(DEFAULT_CATEGORIES);
       await dbClearTable('inventory_adjustments');
+      await dbClearTable('stock_movements');
+      await wipeStockMovementsFromDb();
     });
     vaultDirty = false;
     return;

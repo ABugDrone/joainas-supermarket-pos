@@ -1,6 +1,6 @@
-# Alhaji Rabiu Global Entreprises v2.1.0 — Installation and Upgrade Guide
+# ABU MUHSEEN COMMUNICATIONS v2.1.1 — Installation and Upgrade Guide
 
-Alhaji Rabiu Global Entreprises is a Windows desktop POS and inventory application. **v2.1.0 is a fully unlocked custom build** (formerly Rabiu Entreprises): there is no license key, no activation password, no internet check and no upgrade screen. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the earlier Rabiu app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+ABU MUHSEEN COMMUNICATIONS is a Windows desktop POS and inventory application. **v2.1.1 is a fully unlocked custom build** (formerly Rabiu Entreprises): there is no license key, no activation password, no internet check and no upgrade screen. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the earlier Rabiu app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,14 +11,15 @@ Alhaji Rabiu Global Entreprises is a Windows desktop POS and inventory applicati
 
 ## Fresh installation
 
-1. Run **`Alhaji Rabiu Global Entreprises_2.1.0_x64-setup.exe`**.
+1. Run **`ABU MUHSEEN COMMUNICATIONS_2.1.1_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
-3. Launch **Alhaji Rabiu Global Entreprises** from the Start menu or desktop shortcut.
+3. Launch **ABU MUHSEEN COMMUNICATIONS** from the Start menu or desktop shortcut.
 4. On a new install, complete the one-time ADMIN setup wizard. There is **no license key or activation screen**. Existing upgrades land on the sign-in screen with their saved accounts.
-5. Receipt defaults are already set to **Alhaji Rabiu Global Entreprises**, the head-office address below and **+2348030732220**. Business name, address, phone, tagline, logo and thermal printer remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → SQLite DB & Backups**.
-   - Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.
-   - Phone / WhatsApp: +2348030732220
+5. Receipt defaults are already set to **ABU MUHSEEN COMMUNICATIONS**, the head-office address below and **+2347064543109 / +2348132797643**. Business name, address, phone, tagline, logo and thermal printer remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → SQLite DB & Backups**.
+   - Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.
+   - Phone / WhatsApp: +2347064543109 / +2348132797643
 6. Add products in **Inventory** and start selling at **POS**. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
+7. Open **Reports** to switch between **Financial Record** and the new **Ledger** tab. The Ledger opens the books on first v2.1.1 launch using the current stock value at retail price; from then on every restock and sale appears immediately. Stock additions are stored in a new additive table, so older sales stay in the previous books. Use the date picker for Daily, Weekly, Monthly or a custom interval, then **Print / PDF / PNG / CSV** as needed.
 
 ## Upgrading from v1.x or v2.0.x
 
@@ -68,8 +69,8 @@ No feature is locked in this edition. POS, Inventory, Sales, Customers, Expenses
 - **Printer prints garbage or cuts early** — confirm the correct Windows printer and 58 mm/80 mm width; use a certified XP-80C/XP-58 driver from `hardware-drivers/`.
 - **Data looks empty after an update** — do not reinstall or reset. Exit the app, relaunch once (startup sibling-database merge runs), then use **Restore backup file** with the most recent JSON backup. Check `pos-debug.log` in the database folder for the recovery steps.
 - **Clock warning / FLASHALERT** — normal shutdowns and long closings are no longer treated as tampering; forward time simply advances the trusted anchor. A real **backward** clock move raises a persistent FLASHALERT. Non-admin staff can still sign in and sell, and their sales are tagged for review. An ADMIN login (or **Verify with ADMIN password** on the FLASHALERT) clears the alert and re-anchors the clock. Correcting the Windows date/time first is good practice, but it does not silently clear the alert: the FLASHALERT stays until an ADMIN verifies, so the evidence cannot be erased by simply fixing the clock.
-- **Uninstall** — Windows *Apps & features → Alhaji Rabiu Global Entreprises → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
+- **Uninstall** — Windows *Apps & features → ABU MUHSEEN COMMUNICATIONS → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
 
 ## Distribution contents
 
-`Alhaji Rabiu Global Entreprises_2.1.0_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.1.0.**
+`ABU MUHSEEN COMMUNICATIONS_2.1.1_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.1.1.**

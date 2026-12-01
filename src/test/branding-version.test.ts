@@ -15,15 +15,15 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'Alhaji Rabiu Global Entreprises';
+const NEW_NAME = 'ABU MUHSEEN COMMUNICATIONS';
 const NEW_ADDRESS =
-  'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.';
-const NEW_PHONE = '+2348030732220';
+  'Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.';
+const NEW_PHONE = '+2347064543109 / +2348132797643';
 
-describe(`${NEW_NAME} 2.1.0 full build`, () => {
-  test('release is 2.1.0 everywhere', () => {
-    expect(EDITION.version).toBe('2.1.0');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.1.0');
+describe(`${NEW_NAME} 2.1.1 full build`, () => {
+  test('release is 2.1.1 everywhere', () => {
+    expect(EDITION.version).toBe('2.1.1');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.1.1');
     expect(DEVELOPER_INFO.appVersion).toContain('Full Build');
   });
 
@@ -45,8 +45,9 @@ describe(`${NEW_NAME} 2.1.0 full build`, () => {
       INITIAL_PRINTER_CONFIG.receiptHeaderNote,
     ].join(' ');
     expect(uiText).not.toContain('DIRMS Storebox');
+    expect(uiText).not.toContain('Alhaji Rabiu Global Entreprises');
     expect(uiText).not.toContain('FKA Rabiu Entreprises');
-    expect(uiText).not.toContain('Rabiu Entreprises.');
+    expect(uiText).not.toContain('Rabiu Entreprises');
   });
 
   test('everything is unlocked with no license activation', () => {
