@@ -74,7 +74,7 @@ const baseline: LedgerBaseline = {
   createdAt: 0,
 };
 
-describe('v2.1.1 ledger — stock valuation', () => {
+describe('v2.1.2 ledger — stock valuation', () => {
   test('values current stock at retail price', () => {
     const plain = makeProduct({ stockQty: 3, retailPrice: 100 });
     expect(productStockValue(plain)).toBe(300);
@@ -122,7 +122,7 @@ describe('v2.1.1 ledger — stock valuation', () => {
   });
 });
 
-describe('v2.1.1 ledger — payment classification', () => {
+describe('v2.1.2 ledger — payment classification', () => {
   test('Cash, POS/Card, Transfer and Credit each post to their own column', () => {
     expect(classifySalePayments(makeSale({ totalAmount: 1000 }))).toMatchObject({
       cash: 1000,
@@ -190,7 +190,7 @@ describe('v2.1.1 ledger — payment classification', () => {
   });
 });
 
-describe('v2.1.1 ledger — daily chain and balance carry', () => {
+describe('v2.1.2 ledger — daily chain and balance carry', () => {
   test('closing balance opens the next 24 hours and stock additions debit that book', () => {
     const sales = [
       makeSale({
@@ -282,7 +282,7 @@ describe('v2.1.1 ledger — daily chain and balance carry', () => {
   });
 });
 
-describe('v2.1.1 ledger — four-column notebook rows', () => {
+describe('v2.1.2 ledger — four-column notebook rows', () => {
   test('restocks before the first sale sit under opening; later restocks follow the sale', () => {
     const sales = [
       makeSale({
@@ -400,7 +400,7 @@ describe('v2.1.1 ledger — four-column notebook rows', () => {
   });
 });
 
-describe('v2.1.1 ledger — weekly, monthly and interval views', () => {
+describe('v2.1.2 ledger — weekly, monthly and interval views', () => {
   const sales = [
     makeSale({
       id: 's1',

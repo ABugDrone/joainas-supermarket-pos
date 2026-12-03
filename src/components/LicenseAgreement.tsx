@@ -28,16 +28,22 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
       body: 'The person who sets up this app (the Administrator) controls staff accounts and access. Only the admin can give other staff members permissions.',
     },
     {
+      title: 'You can manage more than one business',
+      body: 'You can add separate businesses with their own records. You can open one at a time and move stock between them.',
+    },
+    {
       title: 'Backups are your responsibility',
       body: 'The app can save a backup of all your data. We strongly recommend making regular backups so your records are safe.',
     },
     {
       title: 'Updates keep your data',
-      body: 'When you update the app, your data is never deleted. It stays exactly where it is, in the Documents\\Backup folder (or a folder you choose).',
+      body: 'When you update the app, your records are not cleared. They stay on this computer and open normally in the new version.',
     },
     {
       title: 'No hidden charges',
-      body: 'There are no subscriptions, hidden fees or online services tied to this app. It is yours to use.',
+      body: EDITION.isOpenSource
+        ? 'This free edition has no subscription, license key or hidden fee. You can use it as it is.'
+        : 'This build is fully unlocked. There is no license key, subscription or hidden fee to use it.',
     },
     {
       title: 'Use it for lawful business',

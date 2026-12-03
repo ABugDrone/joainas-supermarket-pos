@@ -1,4 +1,42 @@
-# ABU MUHSEEN COMMUNICATIONS POS System - Changelog
+# Dasault 360 POS System — Changelog
+
+
+## Version 2.1.2 — Dasault 360 Full Build (2026-12-02)
+
+### 🏪 Rebrand — Dasault 360
+- App, window, installer, backups, receipts, financial statements, Sales Journal and every document now read **Dasault 360**. Icons and logos were regenerated from `assets/Dasault 360.png`.
+- Business name, address, phone, tagline, receipt notes and logo are editable; receipts and reports carry the Dronebug Technologies & Services credit.
+- Fully unlocked custom build: every feature and theme is available with no license activation.
+- The first-launch **Software License Agreement** was restored in the same plain, simple wording. Acceptance is remembered, so it appears only once before setup or sign-in.
+- In-place upgrade keeps the unchanged app identifier `com.dronebug.dirms.desktop` and database file `senior_citizen_accessories.db`.
+
+### 🏢 Multiple businesses
+- New **Dashboard (F1)** summarises stock value, sales today, all-time sales and low-stock items for every business, with an **Add Business** action and a four-step guided checklist.
+- Each business keeps its own products, stock, sales, customers, debts, expenses, Sales Journal and receipt details. Staff accounts and hardware settings stay shared.
+- Each business can also store an optional default theme — for example White for one shop, Dark for another and Royal Navy for a third. Switching business applies that theme; a business with no theme selected follows the current theme.
+- **Transfer Inventory (F4)** moves pieces, the full stock of one product, or the entire inventory to another business. Destination products are created automatically with source prices and pack settings.
+- Every transfer is listed in **Transfer History** and written to the **Audit Trail**. Transfers do not post sales or money entries.
+- Existing records are adopted as **Business 1** on first v2.1.2 launch; saved datasets for other businesses are additive and fully portable in backups.
+
+### 📦 Carton and pack valuation fix
+- Whole cartons/packs are valued at **carton price × cartons**; loose pieces use the owner's maximum piece price when set, otherwise `carton price ÷ pieces per carton`.
+- A ₦10,000 box of 12 is now valued at ₦10,000 (or 12 pieces at ₦833.3333 when no piece price is set), not ₦120,000.
+- Inventory totals, stock adjustment, the Dashboard and the Sales Journal share one valuation helper.
+
+### 📓 Sales Journal and cleaner wording
+- The Reports tab formerly called Ledger is now **Sales Journal**, including its A4 heading, preview, exports and filenames.
+- Quick date buttons — Today, Yesterday, Last 7 Days, This Month and Custom — were added alongside the Daily/Weekly/Monthly/Interval controls.
+- Internal technical words (Tauri, Vite, Rust, SQL, bcrypt and storage paths) were removed from all user-facing screens and replaced with plain business language.
+
+### 👥 Staff and business permissions
+- One Administrator controls every business. Staff accounts can be assigned to one or more businesses chosen in **Admin → Staff Users**; older staff accounts keep only the business that was already open.
+- Staff receive only the pages the Administrator ticks. **Inventory**, **Transfer Inventory**, **Themes & Display** and the **Admin** console stay locked unless specifically granted; each role preset was reviewed so cashiers do not receive stock or transfer rights by default.
+- Locked pages remain visible with a lock icon and open a plain-language panel with a large padlock: **“Only Admin can access this feature.”**
+- The staff Dashboard lists only assigned businesses and shows sales and low-stock figures; stock values, product counts and business-level theme defaults are hidden. The Dashboard remains available as the business picker for every account.
+
+### 🧹 Full or selective reset
+- Admin → **Reset Records** clears selected record types for one business or all businesses, or performs a full factory reset.
+- Every reset requires typing **RESET** and is written to the Audit Trail. User accounts and login are preserved.
 
 ## Version 2.1.1 — ABU MUHSEEN COMMUNICATIONS Full Build (2026-12-01)
 

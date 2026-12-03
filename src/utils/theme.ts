@@ -240,7 +240,7 @@ export const APP_THEMES: AppTheme[] = [
   },
   {
     id: 'storebox-white',
-    name: 'STOREBOX WHITE',
+    name: 'Dasault White',
     category: 'light',
     previewBg: '#FFFFFF',
     previewCard: '#F5F5F5',

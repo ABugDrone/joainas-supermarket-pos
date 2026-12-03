@@ -173,7 +173,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         <div className="bg-gradient-to-r from-[var(--accent-color)] to-[var(--accent-hover)] px-8 py-8 text-center">
           <img
             src="/logo.png"
-            alt="ABU MUHSEEN COMMUNICATIONS"
+            alt="Dasault 360"
             className="w-16 h-16 mx-auto mb-3 rounded-xl bg-white/20 p-2 object-contain"
           />
           <h3 className="text-xl font-extrabold text-white">Sign In</h3>
@@ -286,7 +286,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-snug">
                       {hasVault
                         ? 'Answer your private security question to reveal the actual password for 30 seconds or set a new one. No one else can guess it.'
-                        : 'This older install has no security question vault. Use the developer recovery (Ctrl+Shift+Alt+D) to reset the ADMIN password, or contact support. After signing in, set a question in Admin → Security.'}
+                        : 'This older install has no security question. Use support recovery to reset the ADMIN password, or contact support. After signing in, set a question in Admin → Security.'}
                     </p>
                     <button
                       type="button"
@@ -294,9 +294,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       className={`mt-3 w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wide transition flex items-center justify-center gap-2 ${hasVault ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-white'}`}
                     >
                       <ShieldAlert className="w-4 h-4" />
-                      {hasVault ? 'Recover ADMIN Password' : 'Developer Recovery'}
+                      {hasVault ? 'Recover ADMIN Password' : 'Support Recovery'}
                     </button>
-                    <p className="text-[10px] text-[var(--text-muted)] mt-2 text-center">Developer shortcut: Ctrl+Shift+Alt+D</p>
                   </div>
                 </div>
               </div>

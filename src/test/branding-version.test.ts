@@ -15,15 +15,15 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'ABU MUHSEEN COMMUNICATIONS';
+const NEW_NAME = 'Dasault 360';
 const NEW_ADDRESS =
-  'Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.';
-const NEW_PHONE = '+2347064543109 / +2348132797643';
+  '';
+const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.1.1 full build`, () => {
-  test('release is 2.1.1 everywhere', () => {
-    expect(EDITION.version).toBe('2.1.1');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.1.1');
+describe(`${NEW_NAME} 2.1.2 full build`, () => {
+  test('release is 2.1.2 everywhere', () => {
+    expect(EDITION.version).toBe('2.1.2');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.1.2');
     expect(DEVELOPER_INFO.appVersion).toContain('Full Build');
   });
 
@@ -77,6 +77,75 @@ describe(`${NEW_NAME} 2.1.1 full build`, () => {
     expect(EDITION.supportWhatsAppNumber).toBe('2347035716349');
     expect(MANDATORY_RECEIPT_FOOTER).toMatch(/DroneBug Technologies/i);
     expect(MANDATORY_RECEIPT_FOOTER).toMatch(/All rights reserved/i);
+  });
+
+  test('first launch shows the plain-language license agreement', () => {
+    const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(app).toContain("if (!licenseAccepted && !licenseAction)");
+    expect(app).toContain('<LicenseAgreement');
+
+    const eula = readFileSync(
+      resolve(process.cwd(), 'src/components/LicenseAgreement.tsx'),
+      'utf8'
+    );
+    expect(eula).toContain('Software License Agreement');
+    expect(eula).toContain('You own your data');
+    expect(eula).toContain('No hidden charges');
+    expect(eula).toContain('This build is fully unlocked');
+  });
+
+  test('customer-facing screens hide implementation details and old brands', () => {
+    const uiFiles = [
+      'src/components/AdminModule.tsx',
+      'src/components/LoginModal.tsx',
+      'src/components/AdminRecoveryModal.tsx',
+      'src/components/ThemeSelectorModal.tsx',
+    ].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n');
+
+    expect(uiFiles).not.toContain('STOREBOX WHITE');
+    expect(uiFiles).not.toContain('DIRMS AKAMELU RESOURCES TERMINAL');
+    expect(uiFiles).not.toContain('Tauri bundle');
+    expect(uiFiles).not.toContain('Vite');
+    expect(uiFiles).not.toContain('SQL code');
+    expect(uiFiles).not.toContain('Developer shortcut');
+    expect(uiFiles).not.toContain('SENIOR CITIZEN-DEV-2026-DRONEBUG');
+    expect(uiFiles).not.toContain('Storage key:');
+
+    const exporter = readFileSync(
+      resolve(process.cwd(), 'src/utils/exporters/index.ts'),
+      'utf8'
+    );
+    expect(exporter).toContain('dasault_360_');
+  });
+
+  test('Reports uses the Sales Journal name and F1 opens the Dashboard', () => {
+    const reports = readFileSync(resolve(process.cwd(), 'src/components/ReportsSection.tsx'), 'utf8');
+    expect(reports).toContain('Sales Journal');
+    expect(reports).not.toContain("'Ledger'");
+
+    const journal = readFileSync(resolve(process.cwd(), 'src/components/LedgerReport.tsx'), 'utf8');
+    expect(journal).toContain('Sales Journal — Stock &amp; Sales Account');
+    expect(journal).toContain('Sales_Journal_');
+    expect(journal).toContain("label: 'Today'");
+    expect(journal).toContain("label: 'Yesterday'");
+    expect(journal).toContain("label: 'Last 7 Days'");
+    expect(journal).toContain("label: 'This Month'");
+    expect(journal).toContain("label: 'Custom'");
+
+    const shell = readFileSync(resolve(process.cwd(), 'src/components/DesktopShell.tsx'), 'utf8');
+    expect(shell).toContain("F1: 'dashboard'");
+    expect(shell).toContain("F4: 'transfer'");
+    expect(shell).not.toContain('SQLite Synced');
+  });
+
+  test('multi-business records remain additive', () => {
+    const types = readFileSync(resolve(process.cwd(), 'src/types.ts'), 'utf8');
+    expect(types).toContain('export interface Business {');
+    expect(types).toContain('export interface BusinessPayload {');
+    expect(types).toContain('export interface InventoryTransfer {');
+    const schema = readFileSync(resolve(process.cwd(), 'src/utils/db.ts'), 'utf8');
+    expect(schema).toContain('CREATE TABLE IF NOT EXISTS business_workspaces');
+    expect(schema).toContain('CREATE TABLE IF NOT EXISTS inventory_transfers');
   });
 
   test('old Rabiu installs keep the same app identifier and database file', () => {

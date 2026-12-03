@@ -122,7 +122,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
     const plain = await devRecoverPassword(devCode);
     if (!plain) {
       showToast(
-        'No vault found for this install. Enter the developer code and use “Reset ADMIN Password” below.',
+        'No security question is set on this install. Enter the support code and use “Reset ADMIN Password” below.',
         'error'
       );
       return;
@@ -130,7 +130,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
     setRevealed(plain);
     setPhase('revealed');
     setCountdown(30);
-    showToast('Developer recovery successful.', 'success');
+    showToast('Support recovery successful.', 'success');
   };
 
   /**
@@ -141,7 +141,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
    */
   const handleDevReset = async () => {
     if (!devCode.trim()) {
-      showToast('Enter the developer master code first.', 'error');
+      showToast('Enter the support code first.', 'error');
       return;
     }
     if (!devNewPassword || devNewPassword.length < 4) {
@@ -156,14 +156,14 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
     try {
       const ok = await devResetAdminPassword(devCode, devNewPassword);
       if (!ok) {
-        showToast('Invalid developer code, or no ADMIN account was found.', 'error');
+        showToast('Invalid support code, or no ADMIN account was found.', 'error');
         return;
       }
       recordAuditLog(
-        'Developer',
+        'Support',
         'System Admin',
-        'ADMIN Password Reset via Developer Code',
-        'The ADMIN password was reset locally using the developer master code. The operator should sign in and set a recovery question immediately.'
+        'ADMIN Password Reset via Support Code',
+        'The ADMIN password was reset locally using the support code. The operator should sign in and set a recovery question immediately.'
       );
       showToast('ADMIN password reset. Use the new password to sign in now.', 'success');
       onRecovered(devNewPassword);
@@ -225,7 +225,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
             </div>
             <div>
               <h3 className="font-extrabold text-lg">Recover ADMIN Password</h3>
-              <p className="text-xs text-white/80">Answer your security question, or use the developer reset</p>
+              <p className="text-xs text-white/80">Answer your security question, or use support recovery</p>
             </div>
           </div>
         </div>
@@ -243,7 +243,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
                 <div className="p-3 rounded-xl bg-[var(--bg-app)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] leading-snug">
                   {hasVault
                     ? (question || 'Loading...')
-                    : 'No security question is configured for this install. Use the developer reset below.'}
+                    : 'No security question is configured for this install. Use support recovery below.'}
                 </div>
               </div>
 
@@ -277,21 +277,21 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
 
               <div className="pt-2 border-t border-[var(--border-color)]">
                 <button onClick={() => setIsDevMode(!isDevMode)} className="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-color)] underline">
-                  Developer retrieval (older installs)
+                  Support retrieval (older installs)
                 </button>
                 {isDevMode && (
                   <div className="mt-3 p-3 rounded-xl bg-[#0d1117] border border-[#30363d] space-y-3">
                     <p className="text-xs text-slate-400">
-                      Enter the developer master code to reveal an existing vault without a
-                      security question. If this install has <strong>no vault</strong>, use the
-                      reset section below — a bcrypt password cannot be reversed.
+                      Enter the support code to reveal an existing security answer without a
+                      question. If this install has <strong>no security question</strong>, use the
+                      reset section below — an existing password cannot be recovered.
                     </p>
                     <div className="flex gap-2">
                       <input
                         type="password"
                         value={devCode}
                         onChange={(e) => setDevCode(e.target.value)}
-                        placeholder="SENIOR CITIZEN-DEV-2026-..."
+                        placeholder="Enter support code"
                         className="flex-1 px-3 py-2 rounded-lg border border-[#30363d] bg-[#161b22] text-white text-xs font-mono outline-none"
                       />
                       <button onClick={handleDevRecover} className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
@@ -326,7 +326,7 @@ export const AdminRecoveryModal: React.FC<AdminRecoveryModalProps> = ({ isOpen, 
                       </button>
                       <p className="text-[10px] text-slate-500 leading-snug">
                         Audit-logged. Sign in immediately afterwards and set a security question in
-                        Admin → Security. Storage key: <code className="font-mono">senior_citizen_accessories_admin_recovery_v1</code>.
+                        Admin → Security.
                       </p>
                     </div>
                   </div>

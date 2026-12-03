@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { User, AuditLog, UserRole, Capability, CAPABILITY_PRESETS, Category, Product } from '../types';
+import {
+  User,
+  AuditLog,
+  UserRole,
+  Capability,
+  CAPABILITY_PRESETS,
+  Category,
+  Product,
+  Business,
+  ResetCategory,
+  ResetOptions,
+  RESET_CATEGORY_LABELS,
+} from '../types';
 import { defaultCapabilitiesFor } from '../utils/permissions';
 import {
   saveUsers,
@@ -30,6 +42,10 @@ import {
   readBackupFile,
   loadStockMovements,
   loadLedgerBaseline,
+  loadBusinesses,
+  getActiveBusinessId,
+  loadInventoryTransfers,
+  exportBusinessWorkspaces,
   resetAllSystemData,
   flushWrites,
   persistAllToDatabase,
@@ -105,6 +121,61 @@ const DATA_FORMAT_LABELS: Record<ExportFormat, string> = {
   pdf: 'PDF',
 };
 
+function BusinessAssignmentPicker({
+  businesses,
+  selected,
+  onChange,
+  isAdmin,
+}: {
+  businesses: Business[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  isAdmin: boolean;
+}) {
+  if (isAdmin) {
+    return (
+      <div className="rounded-lg border border-[#30363d] bg-[#0d1117] px-2.5 py-2 text-[11px] text-slate-400">
+        Administrators can open every business. No selection needed.
+      </div>
+    );
+  }
+  if (businesses.length === 0) {
+    return (
+      <div className="rounded-lg border border-amber-700/50 bg-amber-950/20 px-2.5 py-2 text-[11px] text-amber-300">
+        Add a business from the Dashboard before assigning staff.
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 gap-1.5">
+      {businesses.map((business) => (
+        <label
+          key={business.id}
+          className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition ${
+            selected.includes(business.id)
+              ? 'bg-purple-600/20 border-purple-500 text-purple-200'
+              : 'bg-[#0d1117] border-[#30363d] text-slate-400'
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={selected.includes(business.id)}
+            onChange={() =>
+              onChange(
+                selected.includes(business.id)
+                  ? selected.filter((id) => id !== business.id)
+                  : [...selected, business.id]
+              )
+            }
+            className="w-3.5 h-3.5 accent-purple-500"
+          />
+          {business.name}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 interface AdminModuleProps {
   currentUser: string;
   currentUserRole: UserRole;
@@ -113,137 +184,10 @@ interface AdminModuleProps {
   categories?: Category[];
   onCategoriesChange?: (categories: Category[]) => void;
   onDataReset?: () => void;
+  businesses?: Business[];
+  activeBusinessId?: string;
+  onSelectiveReset?: (options: ResetOptions) => Promise<void>;
 }
-
-const SQLITE_SCHEMA_DDL = `-- ====================================================================
--- SENIOR CITIZEN SUPERMARKET & COLDSTORE - DESKTOP TAURI (GO + SQLITE) SCHEMA
--- Database Engine: SQLite 3 (WAL Mode Enabled)
--- Full Admin Control: All tables support complete CRUD
--- ====================================================================
-
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-
--- 1. USERS TABLE
-CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY NOT NULL,
-    full_name TEXT NOT NULL,
-    username TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT CHECK(role IN ('System Admin', 'Store Manager', 'Cashier', 'Inventory Staff', 'Accountant')) NOT NULL DEFAULT 'Cashier',
-    status TEXT CHECK(status IN ('active', 'suspended')) NOT NULL DEFAULT 'active',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    last_login TIMESTAMP
-);
-
--- 2. CATEGORIES TABLE
-CREATE TABLE IF NOT EXISTS categories (
-    id TEXT PRIMARY KEY NOT NULL,
-    name TEXT UNIQUE NOT NULL,
-    description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. PRODUCTS TABLE
-CREATE TABLE IF NOT EXISTS products (
-    id TEXT PRIMARY KEY NOT NULL,
-    barcode TEXT UNIQUE NOT NULL,
-    name TEXT NOT NULL,
-    category_name TEXT NOT NULL,
-    kind TEXT NOT NULL DEFAULT 'product',
-    unit TEXT NOT NULL DEFAULT 'piece',
-    cost_price REAL NOT NULL DEFAULT 0.0,
-    retail_price REAL NOT NULL DEFAULT 0.0,
-    wholesale_price REAL NOT NULL DEFAULT 0.0,
-    stock_qty INTEGER NOT NULL DEFAULT 0,
-    reorder_level INTEGER NOT NULL DEFAULT 5,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 4. CUSTOMERS TABLE
-CREATE TABLE IF NOT EXISTS customers (
-    id TEXT PRIMARY KEY NOT NULL,
-    full_name TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    address TEXT,
-    balance REAL NOT NULL DEFAULT 0.0,
-    points INTEGER NOT NULL DEFAULT 0,
-    advance_payment REAL NOT NULL DEFAULT 0.0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 5. SALES TABLE
-CREATE TABLE IF NOT EXISTS sales (
-    id TEXT PRIMARY KEY NOT NULL,
-    receipt_no TEXT UNIQUE NOT NULL,
-    subtotal REAL NOT NULL DEFAULT 0.0,
-    total_amount REAL NOT NULL DEFAULT 0.0,
-    advance_payment REAL NOT NULL DEFAULT 0.0,
-    balance_due REAL NOT NULL DEFAULT 0.0,
-    payment_method TEXT CHECK(payment_method IN ('Cash', 'POS Transfer', 'Store Credit / Account', 'Split Payment')) NOT NULL DEFAULT 'Cash',
-    price_type TEXT CHECK(price_type IN ('retail', 'wholesale')) NOT NULL DEFAULT 'retail',
-    customer_id TEXT,
-    customer_name TEXT,
-    customer_phone TEXT,
-    points_earned INTEGER NOT NULL DEFAULT 0,
-    cashier_username TEXT NOT NULL,
-    sale_date TEXT NOT NULL,
-    sale_time TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 6. SALE_ITEMS TABLE
-CREATE TABLE IF NOT EXISTS sale_items (
-    id TEXT PRIMARY KEY NOT NULL,
-    sale_id TEXT NOT NULL,
-    product_id TEXT NOT NULL,
-    product_name TEXT NOT NULL,
-    quantity INTEGER NOT NULL DEFAULT 1,
-    price_type TEXT CHECK(price_type IN ('retail', 'wholesale')) NOT NULL,
-    rate REAL NOT NULL,
-    amount REAL NOT NULL,
-    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
-);
-
--- 7. EXPENDITURES TABLE
-CREATE TABLE IF NOT EXISTS expenditures (
-    id TEXT PRIMARY KEY NOT NULL,
-    description TEXT NOT NULL,
-    category TEXT CHECK(category IN ('Cold Room & Power', 'Transport & Freight', 'Salaries & Staff', 'Packaging & Bags', 'Maintenance', 'Miscellaneous')) NOT NULL,
-    amount REAL NOT NULL DEFAULT 0.0,
-    expense_date TEXT NOT NULL,
-    created_by TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 8. PRINTER CONFIGS TABLE
-CREATE TABLE IF NOT EXISTS printer_configs (
-    id INTEGER PRIMARY KEY CHECK (id = 1) DEFAULT 1,
-    store_name TEXT NOT NULL,
-    tagline TEXT,
-    address TEXT,
-    phone TEXT,
-    receipt_header_note TEXT,
-    receipt_footer_note TEXT,
-    show_logo BOOLEAN NOT NULL DEFAULT 1,
-    paper_width TEXT CHECK(paper_width IN ('80mm', '58mm')) NOT NULL DEFAULT '80mm',
-    auto_print_on_sale BOOLEAN NOT NULL DEFAULT 1,
-    point_rate INTEGER NOT NULL DEFAULT 2,
-    print_density TEXT CHECK(print_density IN ('Normal', 'High', 'Draft')) NOT NULL DEFAULT 'Normal'
-);
-
--- 9. AUDIT LOGS TABLE
-CREATE TABLE IF NOT EXISTS audit_logs (
-    id TEXT PRIMARY KEY NOT NULL,
-    username TEXT NOT NULL,
-    user_role TEXT NOT NULL,
-    action TEXT NOT NULL,
-    details TEXT NOT NULL,
-    log_timestamp INTEGER NOT NULL,
-    log_date TEXT NOT NULL,
-    log_time TEXT NOT NULL
-);`;
 
 export const AdminModule: React.FC<AdminModuleProps> = ({
   currentUser,
@@ -253,6 +197,9 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   categories: categoriesProp,
   onCategoriesChange = (_categories: Category[]) => {},
   onDataReset = () => {},
+  businesses = [],
+  activeBusinessId = '',
+  onSelectiveReset,
 }) => {
   const { showToast } = useToast();
 
@@ -288,6 +235,10 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   // Full-system reset confirmation modal state (requires typing RESET).
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetFull, setResetFull] = useState(false);
+  const [resetScope, setResetScope] = useState<'active' | 'all'>('active');
+  const [resetBusinessId, setResetBusinessId] = useState('');
+  const [resetCategories, setResetCategories] = useState<ResetCategory[]>([]);
 
   // v1.6.0 store currency (Regional). Old records keep the code they were
   // stamped with; the setting applies to new sales, prices and reports.
@@ -621,6 +572,9 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   const [newCapabilities, setNewCapabilities] = useState<Capability[]>(
     () => defaultCapabilitiesFor('Cashier')
   );
+  const [newAssignedBusinessIds, setNewAssignedBusinessIds] = useState<string[]>(() =>
+    activeBusinessId ? [activeBusinessId] : businesses[0] ? [businesses[0].id] : []
+  );
 
   // Edit staff modal state (username is immutable — audit trail is keyed by it)
   const [isEditUserOpen, setIsEditUserOpen] = useState(false);
@@ -628,6 +582,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   const [editFullName, setEditFullName] = useState('');
   const [editRole, setEditRole] = useState<UserRole>('Cashier');
   const [editCapabilities, setEditCapabilities] = useState<Capability[]>([]);
+  const [editAssignedBusinessIds, setEditAssignedBusinessIds] = useState<string[]>([]);
   const [editPassword, setEditPassword] = useState('');
 
   // Per-staff activity preview (sorted newest-first audit slice)
@@ -636,9 +591,6 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   // Audit filter state
   const [auditSearch, setAuditSearch] = useState('');
   const [selectedUserFilter, setSelectedUserFilter] = useState('all');
-
-  // SQL code view toggle
-  const [showSqlViewer, setShowSqlViewer] = useState(false);
 
   // Backup folder configuration — the live database is relocated to the
   // chosen folder so data always lives where the admin can reach it.
@@ -778,6 +730,12 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
       return;
     }
 
+    const newIsAdmin = newRole === 'System Admin' || newCapabilities.includes('admin');
+    if (!newIsAdmin && newAssignedBusinessIds.length === 0) {
+      showToast('Choose at least one business this staff account can open.', 'error');
+      return;
+    }
+
     let existing = users.find((u) => u.username.toLowerCase() === newUsername.toLowerCase().trim());
     if (existing) {
       showToast(`Username "${newUsername}" is already taken! Choose a unique username.`, 'error');
@@ -795,6 +753,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
       password: hashedPassword,
       role: newRole,
       capabilities: newCapabilities,
+      assignedBusinessIds: newIsAdmin ? undefined : [...newAssignedBusinessIds],
       status: 'active',
       createdAt: nowStr,
     };
@@ -808,7 +767,10 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
       currentUser,
       currentUserRole,
       'Created Staff User',
-      `Added new staff user "${newUser.username}" (${newUser.fullName}) with role "${newUser.role}".`
+      `Added new staff user "${newUser.username}" (${newUser.fullName}) with role "${newUser.role}". ` +
+        (newIsAdmin
+          ? 'Administrator access covers every business.'
+          : `Businesses: ${businesses.filter((b) => newAssignedBusinessIds.includes(b.id)).map((b) => b.name).join(', ') || 'none'}.`)
     );
     setAuditLogs(loadAuditLogs());
 
@@ -820,6 +782,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     setNewPassword('');
     setNewRole('Cashier');
     setNewCapabilities(defaultCapabilitiesFor('Cashier'));
+    setNewAssignedBusinessIds(activeBusinessId ? [activeBusinessId] : []);
     setIsAddUserOpen(false);
   };
 
@@ -860,6 +823,13 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     setEditFullName(user.fullName);
     setEditRole(user.role);
     setEditCapabilities([...(user.capabilities || [])]);
+    setEditAssignedBusinessIds(
+      user.assignedBusinessIds && user.assignedBusinessIds.length > 0
+        ? [...user.assignedBusinessIds]
+        : activeBusinessId
+          ? [activeBusinessId]
+          : []
+    );
     setEditPassword('');
     setIsEditUserOpen(true);
   };
@@ -874,6 +844,11 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     }
     if (editCapabilities.length === 0) {
       showToast('Grant at least one capability — an account with zero access cannot sign in to anything.', 'error');
+      return;
+    }
+    const editIsAdmin = editRole === 'System Admin' || editCapabilities.includes('admin');
+    if (!editIsAdmin && editAssignedBusinessIds.length === 0) {
+      showToast('Choose at least one business this staff account can open.', 'error');
       return;
     }
     // Never strand the store without an admin: block removing the final
@@ -908,11 +883,27 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     const oldCaps = [...(editingUser.capabilities || [])].sort().join(',');
     const newCaps = [...editCapabilities].sort().join(',');
     if (oldCaps !== newCaps) changes.push(`capabilities [${editingUser.capabilities.join(', ')}] → [${editCapabilities.join(', ')}]`);
+    const oldBusinesses = (editingUser.assignedBusinessIds || []).slice().sort().join(',');
+    const newBusinesses = editIsAdmin ? '' : [...editAssignedBusinessIds].sort().join(',');
+    if (oldBusinesses !== newBusinesses) {
+      changes.push(
+        editIsAdmin
+          ? 'business access set to all (administrator)'
+          : `business access [${oldBusinesses || 'none'}] → [${newBusinesses || 'none'}]`
+      );
+    }
     if (passwordReset) changes.push('password reset');
 
     let updatedUsers = users.map((u) =>
       u.id === editingUser.id
-        ? { ...u, fullName: editFullName.trim(), role: editRole, capabilities: [...editCapabilities], password: passwordHash }
+        ? {
+            ...u,
+            fullName: editFullName.trim(),
+            role: editRole,
+            capabilities: [...editCapabilities],
+            assignedBusinessIds: editIsAdmin ? undefined : [...editAssignedBusinessIds],
+            password: passwordHash,
+          }
         : u
     );
     onUpdateUsers(updatedUsers);
@@ -987,7 +978,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   const handleExportBackup = async () => {
     try {
       const backupData = {
-        app: 'ABU MUHSEEN COMMUNICATIONS',
+        app: 'Dasault 360',
         version: EDITION.version,
         schemaVersion: 2,
         timestamp: new Date().toISOString(),
@@ -1002,12 +993,16 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
         auditLogs: loadAuditLogs(),
         stockMovements: loadStockMovements(),
         ledgerBaseline: loadLedgerBaseline(),
+        businesses: loadBusinesses(),
+        activeBusinessId: getActiveBusinessId(),
+        workspaces: exportBusinessWorkspaces(),
+        inventoryTransfers: loadInventoryTransfers(),
         currency: getCurrencyCode(),
       };
 
       const backupFolderPath = getBackupFolderPath();
       const currentDate = new Date().toISOString().split('T')[0];
-      const fileName = `abu_muhseen_communications_backup_${currentDate}.json`;
+      const fileName = `dasault_360_backup_${currentDate}.json`;
       const dataStr = JSON.stringify(backupData, null, 2);
 
       // Native save dialog: the admin picks exactly where the backup file
@@ -1226,7 +1221,35 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   // Full factory reset — requires typing RESET to confirm.
   const handleFullReset = async () => {
     if (resetConfirmText.trim().toUpperCase() !== 'RESET') {
-      showToast('Type "RESET" to confirm the full system reset.', 'error');
+      showToast('Type "RESET" to confirm this reset.', 'error');
+      return;
+    }
+
+    if (!resetFull) {
+      if (!onSelectiveReset) {
+        showToast('Selective reset is not available.', 'error');
+        return;
+      }
+      if (resetCategories.length === 0) {
+        showToast('Choose at least one type of record to clear.', 'error');
+        return;
+      }
+      try {
+        await onSelectiveReset({
+          scope: resetScope,
+          businessId: resetBusinessId || activeBusinessId,
+          full: false,
+          categories: resetCategories,
+        });
+        setAuditLogs(loadAuditLogs());
+        setIsResetConfirmOpen(false);
+        setResetConfirmText('');
+        onDataReset();
+        showToast('Selected records were cleared.', 'success');
+      } catch (error) {
+        console.error('Selective reset failed', error);
+        showToast('Reset failed — please try again.', 'error');
+      }
       return;
     }
 
@@ -1291,7 +1314,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
             Staff Users, Categories, Audit Trail and Security &amp; Recovery are locked. {UPGRADE_MESSAGE}{' '}
             <span className="font-black text-amber-100">{UPGRADE_PRICE_LINE}</span>
             <span className="block mt-1 text-[11px] text-slate-400">
-              SQLite DB &amp; Backups and store currency remain fully usable.
+              Data, backups and store currency remain fully usable.
             </span>
           </div>
         )}
@@ -1345,7 +1368,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
             }`}
           >
             <Database className="w-4 h-4" />
-            <span>SQLite DB & Backups</span>
+            <span>Data &amp; Backups</span>
           </button>
 
           <button
@@ -1454,6 +1477,15 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                                 +{(user.capabilities || []).length - 4} more
                               </span>
                             )}
+                          </div>
+                        )}
+                        {user.role !== 'System Admin' && !(user.capabilities || []).includes('admin') && (
+                          <div className="text-[9px] text-slate-500 mt-1 leading-snug">
+                            Businesses:{' '}
+                            {businesses
+                              .filter((b) => (user.assignedBusinessIds || [activeBusinessId]).includes(b.id))
+                              .map((b) => b.name)
+                              .join(', ') || 'none'}
                           </div>
                         )}
                       </td>
@@ -1941,7 +1973,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                   <span>Warning: Restoring will overwrite existing data.</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Make sure you select a valid ABU MUHSEEN COMMUNICATIONS backup file generated by this system.
+                  Make sure you select a valid Dasault 360 backup file generated by this system.
                   {getBackupFolderPath() && (
                     <span className="block mt-1 text-cyan-400 font-bold">
                       💡 Look for backup files in your BACKUP folder: {getBackupFolderPath()}
@@ -1981,7 +2013,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                     }
                   } catch (e) {
                     console.error(e);
-                    showToast('Recovery scan failed. See console for details.', 'error');
+                    showToast('Recovery scan failed. Please try again or contact support.', 'error');
                   }
                 }}
                 className="w-full py-3 bg-emerald-900/40 hover:bg-emerald-800/50 text-emerald-300 font-extrabold text-xs uppercase tracking-wider rounded-xl shadow border border-emerald-400/30 transition flex items-center justify-center gap-2"
@@ -2165,11 +2197,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
             </div>
           </div>
 
-          {/* Danger Zone Card (Admin-only) — single guarded factory reset.
-              Per-store request, the one-click "Reset Inventory" and
-              "Reset Sales & Reports" buttons were REMOVED so inventory and
-              sales can never be wiped by accident: once products/sales are
-              added they stay until a deliberate, typed-confirmation reset. */}
+          {/* v2.1.2 — Full or selective reset, scoped to one business or all. */}
           <div className="bg-[#1a1114] border border-red-900/60 p-6 rounded-2xl shadow-xl space-y-4">
             <div className="flex items-center gap-3 border-b border-red-900/40 pb-4">
               <div className="p-3 bg-red-950 border border-red-800 text-red-400 rounded-xl">
@@ -2177,107 +2205,129 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-white flex items-center gap-2">
-                  Danger Zone — Full System Reset
-                  <span className="text-[9px] bg-red-900/60 text-red-300 px-2 py-0.5 rounded border border-red-700 font-mono">ADMIN ONLY</span>
+                  Reset Records
+                  <span className="text-[9px] bg-red-900/60 text-red-300 px-2 py-0.5 rounded border border-red-700">ADMIN ONLY</span>
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Inventory and sales records are permanent once added — there is no one-click
-                  reset for them anymore. The ONLY way to clear business data is the full factory
-                  reset below, which requires typing RESET to confirm. User accounts, printer
-                  config and the login gate are always preserved.
+                  Clear one kind of record, everything in one business, or start fully fresh.
+                  Every reset asks for typed confirmation and is written to the Audit Trail.
                 </p>
               </div>
             </div>
 
-            <div className="p-4 bg-[#0d1117] border border-red-800/50 rounded-xl space-y-3">
-              <div className="flex items-center gap-2 text-red-400 font-extrabold text-xs uppercase tracking-wide">
-                <RotateCcw className="w-4 h-4" />
-                <span>Full Reset (Factory)</span>
+            <div className="p-4 bg-[#0d1117] border border-red-800/50 rounded-xl space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-slate-400">Where to reset</span>
+                  <select
+                    value={resetFull ? 'all' : resetScope}
+                    disabled={resetFull}
+                    onChange={(e) => setResetScope(e.target.value as 'active' | 'all')}
+                    className="mt-1 w-full rounded-xl border border-[#30363d] bg-[#161b22] px-3 py-2.5 text-xs text-white outline-none focus:border-red-500 disabled:opacity-50"
+                  >
+                    <option value="active">This business only</option>
+                    <option value="all">All businesses</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-black uppercase text-slate-400">Business</span>
+                  <select
+                    value={resetBusinessId || activeBusinessId}
+                    disabled={resetFull || resetScope === 'all'}
+                    onChange={(e) => setResetBusinessId(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#30363d] bg-[#161b22] px-3 py-2.5 text-xs text-white outline-none focus:border-red-500 disabled:opacity-50"
+                  >
+                    {(businesses.length ? businesses : [{ id: activeBusinessId, name: 'This business' }] as Business[]).map((b) => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Wipes ALL business data (products/inventory, sales, customers, expenses, audit logs)
-                and restores default categories. Accounts &amp; login are kept. Use this only when you
-                truly want to start the store from zero.
-              </p>
+
+              <div>
+                <div className="text-[10px] font-black uppercase text-slate-400 mb-2">Selective reset — choose what to clear</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {RESET_CATEGORY_LABELS.map((item) => {
+                    const checked = resetCategories.includes(item.id);
+                    return (
+                      <label
+                        key={item.id}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] cursor-pointer transition ${
+                          checked ? 'border-red-700 bg-red-950/30 text-red-200' : 'border-[#30363d] bg-[#0d1117] text-slate-400'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setResetCategories((prev) =>
+                              e.target.checked ? [...prev, item.id] : prev.filter((c) => c !== item.id)
+                            )
+                          }
+                          className="accent-red-500"
+                        />
+                        {item.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={resetFull}
+                  onChange={(e) => setResetFull(e.target.checked)}
+                  className="mt-0.5 accent-red-500"
+                />
+                <span>
+                  <strong className="text-red-300">Full reset (factory)</strong> — clear all records in the selected
+                  scope and restore default categories. Staff accounts and your login are kept.
+                </span>
+              </label>
+
               <button
                 onClick={() => setIsResetConfirmOpen(true)}
                 className="py-2.5 px-6 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
-                Full System Reset
+                {resetFull ? 'Full System Reset' : 'Clear Selected Records'}
               </button>
             </div>
 
             <div className="p-3 bg-[#0d1117] border border-[#30363d] rounded-lg text-[10px] text-amber-400/90 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <p>
-                Tip: To remove individual items, use Inventory → Delete on each product, or Sales
-                Records for receipts. A complete backup (JSON) is always recommended before any
-                destructive action.
+                Cleared records cannot be recovered unless you restore a backup. Export a complete backup
+                before any destructive action.
               </p>
             </div>
           </div>
 
-          {/* SQLite Schema & Go Backend Manager Card */}
+              {/* Records at a glance — plain business language, no internal details */}
           <div className="bg-[#161b22] border border-[#30363d] p-6 rounded-2xl shadow-xl space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#30363d] pb-4">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-purple-950 border border-purple-800 text-purple-400 rounded-xl">
-                  <Database className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-base text-white flex items-center gap-2">
-                    Tauri Go + SQLite Desktop Engine Schema
-                    <span className="text-[10px] bg-purple-900/60 text-purple-300 px-2 py-0.5 rounded border border-purple-700 font-mono">WAL MODE</span>
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Full internal SQLite database schema definition with 9 core tables for complete local persistence.
-                  </p>
-                </div>
+            <div className="flex items-center gap-3 border-b border-[#30363d] pb-4">
+              <div className="p-3 bg-purple-950 border border-purple-800 text-purple-400 rounded-xl">
+                <Database className="w-6 h-6" />
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(SQLITE_SCHEMA_DDL);
-                    showToast('Copied full SQLite DDL schema to clipboard!', 'success');
-                  }}
-                  className="py-2 px-3 bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] text-slate-300 font-bold text-xs rounded-xl transition flex items-center gap-1.5"
-                >
-                  <Copy className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Copy DDL</span>
-                </button>
-
-                <button
-                  onClick={() => setShowSqlViewer(true)}
-                  className="py-2 px-3 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow border border-purple-400 transition flex items-center gap-1.5"
-                >
-                  <Code2 className="w-3.5 h-3.5" />
-                  <span>View DDL Script</span>
-                </button>
+              <div>
+                <h3 className="font-extrabold text-base text-white">Records at a Glance</h3>
+                <p className="text-xs text-slate-400">A quick count of the information stored for this business.</p>
               </div>
             </div>
-
-            {/* SQLite Table Inspection Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {[
-                { name: 'users', label: 'Users', columns: 8, rows: users.length },
-                { name: 'categories', label: 'Categories', columns: 4, rows: categories.length },
-                { name: 'products', label: 'Products', columns: 11, rows: loadProducts().length },
-                { name: 'customers', label: 'Customers', columns: 8, rows: loadCustomers().length },
-                { name: 'sales', label: 'Sales Receipts', columns: 16, rows: loadSales().length },
-                { name: 'sale_items', label: 'Sale Items', columns: 8, rows: 'Dynamic' },
-                { name: 'expenditures', label: 'Expenditures', columns: 7, rows: loadExpenditures().length },
-                { name: 'printer_configs', label: 'Printer Config', columns: 11, rows: 1 },
-                { name: 'audit_logs', label: 'Audit Logs', columns: 8, rows: auditLogs.length },
-              ].map((tbl) => (
-                <div key={tbl.name} className="p-3 bg-[#0d1117] border border-[#30363d] rounded-xl text-xs space-y-1">
-                  <span className="font-mono font-bold text-cyan-400 block truncate">{tbl.name}</span>
-                  <div className="text-[11px] text-slate-400 flex justify-between">
-                    <span>{tbl.label}:</span>
-                    <strong className="text-white font-mono">{tbl.rows}</strong>
-                  </div>
-                  <div className="text-[10px] text-slate-500 font-mono">{tbl.columns} columns</div>
+                { label: 'Staff accounts', rows: users.length },
+                { label: 'Categories', rows: categories.length },
+                { label: 'Products', rows: loadProducts().length },
+                { label: 'Customers', rows: loadCustomers().length },
+                { label: 'Sales receipts', rows: loadSales().length },
+                { label: 'Expenses', rows: loadExpenditures().length },
+                { label: 'Audit entries', rows: auditLogs.length },
+              ].map((item) => (
+                <div key={item.label} className="p-3 bg-[#0d1117] border border-[#30363d] rounded-xl text-xs space-y-1">
+                  <div className="text-[11px] text-slate-400">{item.label}</div>
+                  <strong className="text-white text-lg block">{item.rows}</strong>
                 </div>
               ))}
             </div>
@@ -2436,56 +2486,11 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
             </form>
 
             <div className="bg-[#0d1117] border border-[#30363d] rounded-xl p-4 text-xs">
-              <p className="font-bold text-slate-300 mb-2">Developer retrieval (older installs without a vault)</p>
-              <ol className="list-decimal list-inside space-y-1 text-slate-400 leading-relaxed">
-                <li>Open the login screen and press <code className="px-1 py-0.5 bg-black/30 rounded font-mono text-amber-300">Ctrl+Shift+Alt+D</code> to open the dev unlock.</li>
-                <li>Enter master code <code className="px-1 py-0.5 bg-black/30 rounded font-mono text-amber-300">SENIOR CITIZEN-DEV-2026-DRONEBUG</code> — if a vault exists, the plain password is revealed without a question.</li>
-                <li>If no vault exists (bcrypt-only installs): in the same developer panel enter a new ADMIN password and click <strong>Reset ADMIN Password</strong>. The reset is audit-logged, updates the hash and (when present) the vault. A bcrypt hash cannot be reversed, so a reset is the correct support path. Vault locations for reference: <code className="font-mono">app_settings.admin_recovery</code> in the SQLite DB (path shown in Admin → SQLite DB &amp; Backups, usually <code className="font-mono">%APPDATA%\com.dronebug.dirms.desktop\db_path.txt</code>) and localStorage key <code className="font-mono">senior_citizen_accessories_admin_recovery_v1</code>.</li>
-              </ol>
-              <p className="text-[11px] text-slate-500 mt-3">Full guide: see <code className="font-mono">RECOVERY_GUIDE.md</code> in the install folder.</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SQL DDL Code Modal */}
-      {showSqlViewer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-3xl bg-[#161b22] border border-[#30363d] rounded-2xl shadow-2xl p-6 text-slate-200 space-y-4 max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#30363d] pb-3">
-              <h3 className="font-extrabold text-base text-white flex items-center gap-2">
-                <FileCode className="w-5 h-5 text-purple-400" />
-                <span>SQLite Internal DDL Schema (`sqlite_schema.sql`)</span>
-              </h3>
-              <button
-                onClick={() => setShowSqlViewer(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold px-2"
-              >
-                ✕
-              </button>
-            </div>
-
-            <pre className="flex-1 overflow-y-auto bg-[#0d1117] p-4 rounded-xl border border-[#30363d] text-cyan-300 font-mono text-[11px] leading-relaxed select-all">
-              {SQLITE_SCHEMA_DDL}
-            </pre>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(SQLITE_SCHEMA_DDL);
-                  showToast('Copied SQLite DDL Script to clipboard!', 'success');
-                }}
-                className="py-2 px-4 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg text-xs transition flex items-center gap-2"
-              >
-                <Copy className="w-4 h-4" />
-                <span>Copy DDL Code</span>
-              </button>
-              <button
-                onClick={() => setShowSqlViewer(false)}
-                className="py-2 px-4 bg-[#21262d] border border-[#30363d] text-slate-300 font-bold rounded-lg text-xs hover:bg-[#30363d] transition"
-              >
-                Close
-              </button>
+              <p className="font-bold text-slate-300 mb-1">Need help regaining access?</p>
+              <p className="text-slate-400 leading-relaxed">
+                Contact Dronebug Technologies &amp; Services for support. Every password change is
+                recorded in the Audit Trail.
+              </p>
             </div>
           </div>
         </div>
@@ -2562,6 +2567,21 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
 
               <div>
                 <label className="block text-slate-300 font-bold uppercase mb-1 text-[10px]">
+                  Businesses this account can open:
+                </label>
+                <BusinessAssignmentPicker
+                  businesses={businesses}
+                  selected={newAssignedBusinessIds}
+                  onChange={setNewAssignedBusinessIds}
+                  isAdmin={newRole === 'System Admin' || newCapabilities.includes('admin')}
+                />
+                <p className="text-[10px] text-slate-500 mt-1 leading-snug">
+                  Staff see only these businesses, and only the pages you tick below.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-bold uppercase mb-1 text-[10px]">
                   Granted Capabilities (tick what this account can do):
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2575,6 +2595,8 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                       ['expenses', 'Expenses'],
                       ['printer_settings', 'Printer Settings'],
                       ['receipts', 'Receipts / Reprint'],
+                      ['themes', 'Themes & Display'],
+                      ['transfers', 'Transfer Inventory'],
                       ['admin', 'Full Admin Access'],
                     ] as [Capability, string][]
                   ).map(([cap, label]) => (
@@ -2721,6 +2743,18 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
 
               <div>
                 <label className="block text-slate-300 font-bold uppercase mb-1 text-[10px]">
+                  Businesses this account can open:
+                </label>
+                <BusinessAssignmentPicker
+                  businesses={businesses}
+                  selected={editAssignedBusinessIds}
+                  onChange={setEditAssignedBusinessIds}
+                  isAdmin={editRole === 'System Admin' || editCapabilities.includes('admin')}
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-bold uppercase mb-1 text-[10px]">
                   Granted Capabilities (tick/untick to add or remove):
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2734,6 +2768,8 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                       ['expenses', 'Expenses'],
                       ['printer_settings', 'Printer Settings'],
                       ['receipts', 'Receipts / Reprint'],
+                      ['themes', 'Themes & Display'],
+                      ['transfers', 'Transfer Inventory'],
                       ['admin', 'Full Admin Access'],
                     ] as [Capability, string][]
                   ).map(([cap, label]) => (
@@ -3106,14 +3142,14 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
         </div>
       )}
 
-    {/* Full System Reset Confirmation Modal */}
+    {/* Reset Confirmation Modal */}
       {isResetConfirmOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
           <div className="w-full max-w-md bg-[#161b22] border border-red-800 rounded-2xl shadow-2xl p-6 text-[#e2e8f0] space-y-4">
             <div className="flex items-center gap-2 border-b border-red-800/50 pb-3">
               <AlertTriangle className="w-5 h-5 text-red-400" />
               <h3 className="font-black text-sm text-white uppercase tracking-wide">
-                Confirm Full System Reset
+                {resetFull ? 'Confirm Full System Reset' : 'Confirm Selective Reset'}
               </h3>
               <button
                 onClick={() => {
@@ -3129,12 +3165,20 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
             <div className="p-3 bg-red-950/40 border border-red-800/50 rounded-lg text-[11px] text-red-200 leading-relaxed space-y-1">
               <p><strong>This will permanently delete:</strong></p>
               <ul className="list-disc list-inside text-slate-300 space-y-0.5">
-                <li>All products &amp; stock adjustments</li>
-                <li>All sales receipts &amp; sale items</li>
-                <li>All customers &amp; ledger balances</li>
-                <li>All expenditures / reports data</li>
-                <li>All audit logs</li>
-                <li>Custom categories (restored to defaults)</li>
+                {resetFull ? (
+                  <>
+                    <li>Every record in {resetScope === 'all' ? 'all businesses' : 'the selected business'}</li>
+                    <li>All transfer history and audit entries</li>
+                    <li>Custom categories (restored to defaults)</li>
+                  </>
+                ) : (
+                  <>
+                    <li>{resetScope === 'all' ? 'All businesses' : 'The selected business'} — only the selected record types</li>
+                    {RESET_CATEGORY_LABELS.filter((c) => resetCategories.includes(c.id)).map((c) => (
+                      <li key={c.id}>{c.label}</li>
+                    ))}
+                  </>
+                )}
               </ul>
               <p className="text-slate-400 pt-1">
                 User accounts, printer/hardware config and your login are kept.

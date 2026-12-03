@@ -2,6 +2,7 @@ import React from 'react';
 import { Package, Plus, Search, AlertTriangle, Edit3, Trash2, FolderPlus, PackagePlus } from 'lucide-react';
 import { Product, UserRole, Category, PriceTier, GOODS_UNITS, SERVICE_UNITS, EDIBLE_UNITS, isUncountedKind, isPackUnit, isPackProduct, totalPieces, formatStock, isLowStock } from '../types';
 import { formatNaira, recordAuditLog, loadCategories, saveCategories } from '../utils/storage';
+import { stockValueAtRetail } from '../utils/stockValuation';
 import { formatMoney } from '../utils/currency';
 import { formatRange, formatPiecePriceDetail, hasPiecePricing } from '../utils/pricing';
 import { useCurrency } from '../hooks/useCurrency';
@@ -155,13 +156,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
     return products.filter((p) => isLowStock(p)).length;
   }, [products]);
 
-  // Total stock asset value = units in stock × HIGHEST price of the range.
-  // Products: retail (max) price × stockQty.
-  // Services & edibles are not tangible, so they are counted once at their highest
-  // price (× 1) — they still contribute to the figure instead of showing 0.
-  const totalInventoryValue = React.useMemo(() => {
-    return products.reduce((sum, p) => sum + (p.retailPrice > 0 ? p.retailPrice : p.minPrice || 0) * (isUncountedKind(p) ? 1 : (isPackProduct(p) ? totalPieces(p) : p.stockQty)), 0);
-  }, [products]);
+  // v2.1.2 — one shared valuation rule for inventory, dashboard and journal.
+  // Whole cartons count once at the carton price; loose pieces use the piece
+  // price (or carton price ÷ pieces per carton when none was entered).
+  const totalInventoryValue = React.useMemo(
+    () => stockValueAtRetail(products),
+    [products]
+  );
 
   const handleOpenAddModal = () => {
     setEditingProduct(null);

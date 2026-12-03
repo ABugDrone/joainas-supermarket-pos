@@ -13,6 +13,8 @@ export type Capability =
   | 'expenses'
   | 'printer_settings'
   | 'receipts'
+  | 'themes'
+  | 'transfers'
   | 'admin';
 
 // Preset bundles so the admin can quickly assign sensible role combinations.
@@ -26,20 +28,24 @@ export const CAPABILITY_PRESETS: Record<string, Capability[]> = {
     'expenses',
     'printer_settings',
     'receipts',
+    'themes',
+    'transfers',
     'admin',
   ],
   'Store Manager': [
     'sell',
     'inventory',
+    'transfers',
     'view_sales',
     'customers',
     'view_reports',
     'expenses',
     'printer_settings',
     'receipts',
+    'themes',
   ],
   Cashier: ['sell', 'view_sales', 'customers', 'receipts', 'printer_settings'],
-  'Inventory Staff': ['inventory', 'customers', 'receipts'],
+  'Inventory Staff': ['inventory', 'transfers', 'customers', 'receipts'],
   Accountant: ['view_sales', 'view_reports', 'expenses', 'receipts'],
 };
 
@@ -50,6 +56,8 @@ export interface User {
   password?: string;
   role: UserRole;
   capabilities: Capability[];
+  /** Businesses this account may open. Admins see all regardless of this list. */
+  assignedBusinessIds?: string[];
   status: 'active' | 'suspended';
   createdAt: string;
   lastLogin?: string;
@@ -397,7 +405,7 @@ export interface StoreDeveloperInfo {
 }
 
 /**
- * v2.1.1 — one persisted event per inventory addition. Older builds only
+ * v2.1.2 — one persisted event per inventory addition. Older builds only
  * updated `Product.stockQty` and wrote a free-text audit line, so the Reports
  * Ledger had no dated stock history to show. This table is additive: no
  * existing table or business row is altered.
@@ -420,9 +428,109 @@ export interface StockMovement {
   timestamp: number; // epoch ms
 }
 
-/** v2.1.1 — opening book value, snapshotted once at first 2.1.1 launch. */
+/** v2.1.2 — opening book value, snapshotted once at first 2.1.2 launch. */
 export interface LedgerBaseline {
   date: string; // YYYY-MM-DD — the day the books open
   value: number; // stock on hand × retail price
   createdAt: number; // epoch ms; sales older than this stay in the old books
 }
+
+// ============================================================
+// v2.1.2 — MULTIPLE BUSINESSES
+// One app, many independent businesses. Records are separate; staff
+// accounts, display preferences and hardware settings stay shared.
+// ============================================================
+
+export interface Business {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  tagline: string;
+  receiptHeaderNote: string;
+  receiptFooterNote: string;
+  logoDataUrl?: string;
+  /** Optional appearance default applied when this business is opened. */
+  themeId?: string;
+  createdAt: number;
+  createdBy: string;
+  /** Ids of completed guided-setup steps. */
+  setupCompleted?: string[];
+}
+
+/** Records belonging to exactly one business (swapped on business switch). */
+export interface BusinessPayload {
+  products: Product[];
+  sales: SaleRecord[];
+  customers: Customer[];
+  debtEntries: DebtEntry[];
+  contracts: any[];
+  microPayments: any[];
+  expenditures: Expenditure[];
+  stockMovements: StockMovement[];
+  ledgerBaseline: LedgerBaseline | null;
+  updatedAt: number;
+}
+
+export interface BusinessSummary {
+  id: string;
+  name: string;
+  productCount: number;
+  salesTodayTotal: number;
+  salesTodayCount: number;
+  totalSales: number;
+  receiptCount: number;
+  stockValue: number;
+  lowStockCount: number;
+  customerCount: number;
+  lastActivity: number;
+  isActive: boolean;
+  setupCompletedCount: number;
+}
+
+export interface InventoryTransfer {
+  id: string;
+  fromBusinessId: string;
+  fromBusinessName: string;
+  toBusinessId: string;
+  toBusinessName: string;
+  productId: string;
+  productName: string;
+  unit: string;
+  cartons: number;
+  loosePieces: number;
+  totalPieces: number;
+  value: number;
+  mode: 'PARTIAL' | 'FULL' | 'ALL_PRODUCTS';
+  note: string;
+  recordedBy: string;
+  date: string;
+  time: string;
+  timestamp: number;
+}
+
+export type ResetCategory =
+  | 'sales'
+  | 'inventory'
+  | 'customers'
+  | 'expenses'
+  | 'journal'
+  | 'transfers'
+  | 'audit';
+
+export interface ResetOptions {
+  scope: 'active' | 'all';
+  businessId?: string;
+  full: boolean;
+  categories: ResetCategory[];
+}
+
+export const RESET_CATEGORY_LABELS: ReadonlyArray<{ id: ResetCategory; label: string }> = [
+  { id: 'sales', label: 'Sales & Receipts' },
+  { id: 'inventory', label: 'Inventory & Products' },
+  { id: 'customers', label: 'Customers & Debts' },
+  { id: 'expenses', label: 'Expenses' },
+  { id: 'journal', label: 'Sales Journal Entries' },
+  { id: 'transfers', label: 'Transfer History' },
+  { id: 'audit', label: 'Audit Trail' },
+];

@@ -1,6 +1,7 @@
 import React from 'react';
 import { PackagePlus, X } from 'lucide-react';
 import { Product, isPackProduct, totalPieces, formatStock } from '../types';
+import { effectivePieceRetailPrice, productStockValue } from '../utils/stockValuation';
 import { formatMoney } from '../utils/currency';
 import { NumberInput } from './NumberInput';
 import { applyStockAddition } from '../utils/stock';
@@ -107,8 +108,21 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, onC
               </span>
             )}
             <span className="block text-[10px] text-slate-500 mt-1">
-              Stock value at max price: {formatMoney(next * (product.retailPrice || product.minPrice || 0))}
+              Stock value at retail:{' '}
+              {formatMoney(
+                productStockValue({
+                  ...product,
+                  stockQty: pack ? next : Math.max(0, next),
+                  loosePieces: nextLoose,
+                })
+              )}
             </span>
+            {pack && (
+              <span className="block text-[10px] text-slate-500 mt-0.5">
+                Cartons count once at {formatMoney(product.retailPrice || product.minPrice || 0)} each;
+                pieces at {formatMoney(effectivePieceRetailPrice(product))} each.
+              </span>
+            )}
           </div>
 
           <div className="flex gap-2">

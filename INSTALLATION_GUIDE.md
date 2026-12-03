@@ -1,6 +1,6 @@
-# ABU MUHSEEN COMMUNICATIONS v2.1.1 — Installation and Upgrade Guide
+# Dasault 360 v2.1.2 — Installation and Upgrade Guide
 
-ABU MUHSEEN COMMUNICATIONS is a Windows desktop POS and inventory application. **v2.1.1 is a fully unlocked custom build** (formerly Rabiu Entreprises): there is no license key, no activation password, no internet check and no upgrade screen. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the earlier Rabiu app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+Dasault 360 is a Windows desktop POS and inventory application. **v2.1.2 is a fully unlocked custom build** (formerly Rabiu Entreprises): there is no license key, no activation password, no internet check and no upgrade screen. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the earlier Rabiu app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,15 +11,16 @@ ABU MUHSEEN COMMUNICATIONS is a Windows desktop POS and inventory application. *
 
 ## Fresh installation
 
-1. Run **`ABU MUHSEEN COMMUNICATIONS_2.1.1_x64-setup.exe`**.
+1. Run **`Dasault 360_2.1.2_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
-3. Launch **ABU MUHSEEN COMMUNICATIONS** from the Start menu or desktop shortcut.
-4. On a new install, complete the one-time ADMIN setup wizard. There is **no license key or activation screen**. Existing upgrades land on the sign-in screen with their saved accounts.
-5. Receipt defaults are already set to **ABU MUHSEEN COMMUNICATIONS**, the head-office address below and **+2347064543109 / +2348132797643**. Business name, address, phone, tagline, logo and thermal printer remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → SQLite DB & Backups**.
-   - Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.
-   - Phone / WhatsApp: +2347064543109 / +2348132797643
-6. Add products in **Inventory** and start selling at **POS**. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
-7. Open **Reports** to switch between **Financial Record** and the new **Ledger** tab. The Ledger opens the books on first v2.1.1 launch using the current stock value at retail price; from then on every restock and sale appears immediately. Stock additions are stored in a new additive table, so older sales stay in the previous books. Use the date picker for Daily, Weekly, Monthly or a custom interval, then **Print / PDF / PNG / CSV** as needed.
+3. Launch **Dasault 360** from the Start menu or desktop shortcut.
+4. On a new install, read the one-time **Software License Agreement** and tick the box to continue. Then complete the ADMIN setup wizard. There is **no license key or activation screen**. Existing upgrades land on the sign-in screen with their saved accounts.
+5. Receipt defaults use **Dasault 360** as the business name. Address, phone, tagline, logo and thermal printer settings are left for you to fill in and remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
+6. On the **Dashboard (F1)**, add your business or open the one created from your existing records. You can give each business its own default theme from its dashboard card; leave it on **Use current default** if you want it to follow the theme already selected. Add products in **Inventory (F3)** and start selling at **Sales (F2)**. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
+7. Open **Reports (F8)** to switch between **Financial Record** and **Sales Journal**. The Sales Journal opens the books on first v2.1.2 launch using the current stock value; from then on every restock and sale appears immediately. Use the quick date buttons (Today, Yesterday, Last 7 Days, This Month) or the Daily, Weekly, Monthly and Interval picker, then **Print / PDF / PNG / CSV** as needed.
+8. To move stock between businesses, open **Transfer Inventory (F4)**. Choose a destination business, a product (or the entire inventory), and transfer pieces, a full product stock, or a quantity. The **Transfer History** subpage lists every move.
+9. In **Admin → Staff Users**, create staff accounts and tick the businesses each account may open. Tick only the pages that account should use; Inventory, Transfer Inventory, Themes & Display and Admin stay locked unless granted. Locked pages show a padlock and the message **“Only Admin can access this feature.”** Staff dashboards show sales and low-stock counts but not stock valuation.
+10. In **Admin → Data & Backups**, use **Reset Records** to clear selected record types for one business or all businesses, or to perform a full factory reset. Both paths require typing **RESET**.
 
 ## Upgrading from v1.x or v2.0.x
 
@@ -37,7 +38,7 @@ If the app finds an older JSON backup while the live database has no sales, it r
 
 ## Restoring a legacy backup
 
-1. Open **Admin → SQLite DB & Backups** and use **Restore backup file**.
+1. Open **Admin → Data & Backups** and use **Restore backup file**.
 2. Select the old `*backup*.json` file.
 3. The file is validated (including numeric stock quantities), normalized and merged. Existing products are matched by **ID and barcode**; live stock is never overwritten.
 4. Legacy items become Products, legacy categories become Product categories, and old single prices become maximums. Categories named `Services` or `Edibles` are renamed with a `(Legacy)` suffix so they cannot be mistaken for uncounted kinds.
@@ -69,8 +70,8 @@ No feature is locked in this edition. POS, Inventory, Sales, Customers, Expenses
 - **Printer prints garbage or cuts early** — confirm the correct Windows printer and 58 mm/80 mm width; use a certified XP-80C/XP-58 driver from `hardware-drivers/`.
 - **Data looks empty after an update** — do not reinstall or reset. Exit the app, relaunch once (startup sibling-database merge runs), then use **Restore backup file** with the most recent JSON backup. Check `pos-debug.log` in the database folder for the recovery steps.
 - **Clock warning / FLASHALERT** — normal shutdowns and long closings are no longer treated as tampering; forward time simply advances the trusted anchor. A real **backward** clock move raises a persistent FLASHALERT. Non-admin staff can still sign in and sell, and their sales are tagged for review. An ADMIN login (or **Verify with ADMIN password** on the FLASHALERT) clears the alert and re-anchors the clock. Correcting the Windows date/time first is good practice, but it does not silently clear the alert: the FLASHALERT stays until an ADMIN verifies, so the evidence cannot be erased by simply fixing the clock.
-- **Uninstall** — Windows *Apps & features → ABU MUHSEEN COMMUNICATIONS → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
+- **Uninstall** — Windows *Apps & features → Dasault 360 → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
 
 ## Distribution contents
 
-`ABU MUHSEEN COMMUNICATIONS_2.1.1_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.1.1.**
+`Dasault 360_2.1.2_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.1.2.**

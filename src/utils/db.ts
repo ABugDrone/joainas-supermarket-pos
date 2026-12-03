@@ -11,6 +11,7 @@ import {
   Category,
   DebtEntry,
   StockMovement,
+  InventoryTransfer,
 } from '../types';
 
 // Tauri runtime detection — the SQL plugin only exists inside the desktop shell.
@@ -290,7 +291,7 @@ const SCHEMA_CREATES: string[] = [
     value TEXT NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   )`,
-  // v2.1.1 — additive stock-addition event log used by the Reports Ledger.
+  // v2.1.2 — additive stock-addition event log used by the Reports Ledger.
   `CREATE TABLE IF NOT EXISTS stock_movements (
     id TEXT PRIMARY KEY NOT NULL,
     product_id TEXT NOT NULL,
@@ -304,6 +305,35 @@ const SCHEMA_CREATES: string[] = [
     movement_date TEXT NOT NULL,
     movement_time TEXT NOT NULL DEFAULT '',
     movement_timestamp INTEGER NOT NULL
+  )`,
+  // v2.1.2 — one saved dataset per business that is NOT currently open.
+  // The open business keeps using the existing tables, so upgrading never
+  // rewrites or orphans a shop's records.
+  `CREATE TABLE IF NOT EXISTS business_workspaces (
+    business_id TEXT PRIMARY KEY NOT NULL,
+    payload TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // v2.1.2 — shared, append-only record of stock moved between businesses.
+  `CREATE TABLE IF NOT EXISTS inventory_transfers (
+    id TEXT PRIMARY KEY NOT NULL,
+    from_business_id TEXT NOT NULL,
+    from_business_name TEXT NOT NULL DEFAULT '',
+    to_business_id TEXT NOT NULL,
+    to_business_name TEXT NOT NULL DEFAULT '',
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit TEXT NOT NULL DEFAULT '',
+    cartons REAL NOT NULL DEFAULT 0.0,
+    loose_pieces REAL NOT NULL DEFAULT 0.0,
+    total_pieces REAL NOT NULL DEFAULT 0.0,
+    value REAL NOT NULL DEFAULT 0.0,
+    transfer_mode TEXT NOT NULL DEFAULT 'PARTIAL',
+    note TEXT NOT NULL DEFAULT '',
+    recorded_by TEXT NOT NULL DEFAULT '',
+    transfer_date TEXT NOT NULL,
+    transfer_time TEXT NOT NULL DEFAULT '',
+    transfer_timestamp INTEGER NOT NULL
   )`,
 ];
 
@@ -330,6 +360,8 @@ const SCHEMA_INDEXES: string[] = [
   'CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(log_timestamp DESC)',
   'CREATE INDEX IF NOT EXISTS idx_audit_logs_username ON audit_logs(username)',
   'CREATE INDEX IF NOT EXISTS idx_stock_movements_date ON stock_movements(movement_date)',
+  'CREATE INDEX IF NOT EXISTS idx_inventory_transfers_timestamp ON inventory_transfers(transfer_timestamp DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_inventory_transfers_from ON inventory_transfers(from_business_id)',
 ];
 
 async function tableColumnNames(d: Database, table: string): Promise<string[]> {
@@ -1712,7 +1744,7 @@ export async function dbAppendAuditLogs(logs: AuditLog[]): Promise<void> {
 }
 
 // ============================================================
-// STOCK MOVEMENTS (v2.1.1 Reports Ledger)
+// STOCK MOVEMENTS (v2.1.2 Reports Ledger)
 // ============================================================
 
 export async function dbLoadStockMovements(): Promise<StockMovement[]> {
@@ -1874,4 +1906,92 @@ export async function dbMergeFromFile(absPath: string): Promise<Record<string, n
     } catch {}
   }
   return added;
+}
+
+// ============================================================
+// MULTIPLE BUSINESSES (v2.1.2)
+// Each business that is not currently open keeps a complete, JSON-encoded
+// copy of its records here. The open business uses the ordinary tables.
+// ============================================================
+
+export async function dbLoadWorkspaces(): Promise<Record<string, string>> {
+  const d = await getDb();
+  if (!d) return {};
+  const rows = await d.select<{ business_id: string; payload: string }[]>(
+    'SELECT business_id, payload FROM business_workspaces'
+  );
+  const out: Record<string, string> = {};
+  for (const row of rows) out[row.business_id] = row.payload;
+  return out;
+}
+
+export async function dbSaveWorkspace(businessId: string, payload: string): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  await d.execute(
+    `INSERT INTO business_workspaces (business_id, payload, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(business_id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`,
+    [businessId, payload, Date.now()]
+  );
+}
+
+export async function dbDeleteWorkspace(businessId: string): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  await d.execute('DELETE FROM business_workspaces WHERE business_id = ?', [businessId]);
+}
+
+function mapTransfer(row: any): InventoryTransfer {
+  return {
+    id: row.id,
+    fromBusinessId: row.from_business_id,
+    fromBusinessName: row.from_business_name || '',
+    toBusinessId: row.to_business_id,
+    toBusinessName: row.to_business_name || '',
+    productId: row.product_id,
+    productName: row.product_name,
+    unit: row.unit || '',
+    cartons: Number(row.cartons || 0),
+    loosePieces: Number(row.loose_pieces || 0),
+    totalPieces: Number(row.total_pieces || 0),
+    value: Number(row.value || 0),
+    mode: row.transfer_mode === 'FULL' || row.transfer_mode === 'ALL_PRODUCTS' ? row.transfer_mode : 'PARTIAL',
+    note: row.note || '',
+    recordedBy: row.recorded_by || '',
+    date: row.transfer_date,
+    time: row.transfer_time || '',
+    timestamp: Number(row.transfer_timestamp || 0),
+  };
+}
+
+export async function dbLoadTransfers(): Promise<InventoryTransfer[]> {
+  const d = await getDb();
+  if (!d) return [];
+  const rows = await d.select<any[]>(
+    'SELECT * FROM inventory_transfers ORDER BY transfer_timestamp DESC'
+  );
+  return rows.map(mapTransfer);
+}
+
+export async function dbInsertTransfer(t: InventoryTransfer): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  await d.execute(
+    `INSERT OR REPLACE INTO inventory_transfers (
+      id, from_business_id, from_business_name, to_business_id, to_business_name,
+      product_id, product_name, unit, cartons, loose_pieces, total_pieces, value,
+      transfer_mode, note, recorded_by, transfer_date, transfer_time, transfer_timestamp
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      t.id, t.fromBusinessId, t.fromBusinessName, t.toBusinessId, t.toBusinessName,
+      t.productId, t.productName, t.unit, t.cartons, t.loosePieces, t.totalPieces,
+      t.value, t.mode, t.note, t.recordedBy, t.date, t.time, t.timestamp,
+    ]
+  );
+}
+
+export async function dbClearTransfers(): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  await d.execute('DELETE FROM inventory_transfers', []);
 }

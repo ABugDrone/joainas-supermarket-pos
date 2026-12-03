@@ -10,6 +10,11 @@ import {
   Category,
   DebtEntry,
   StockMovement,
+  Business,
+  BusinessSummary,
+  InventoryTransfer,
+  ResetOptions,
+  Capability,
 } from './types';
 import { deductSoldStock } from './utils/stock';
 import { diffStockAddition, newProductStock } from './utils/ledger';
@@ -50,11 +55,22 @@ import {
   reanchorClock,
   loadStockMovements,
   loadLedgerBaseline,
+  loadBusinesses,
+  getActiveBusinessId,
+  getBusinessSummaries,
+  loadInventoryTransfers,
+  addBusiness,
+  switchBusiness,
+  setBusinessTheme,
+  markBusinessSetupStep,
+  updateBusiness,
+  transferStockToBusiness,
+  resetBusinessData,
 } from './utils/storage';
 
 import { ToastProvider, useToast } from './components/Toast';
 import { FirstTimeAdminSetup } from './components/FirstTimeAdminSetup';
-import { DesktopShell } from './components/DesktopShell';
+import { DesktopShell, ShellTab } from './components/DesktopShell';
 import { POSModule } from './components/POSModule';
 import { InventoryModule } from './components/InventoryModule';
 import { CustomerModule } from './components/CustomerModule';
@@ -68,6 +84,8 @@ const AnalyticsModule = React.lazy(() =>
   import('./components/analytics/AnalyticsModule').then((m) => ({ default: m.AnalyticsModule }))
 );
 import { AdminModule } from './components/AdminModule';
+import { Dashboard } from './components/Dashboard';
+import { TransferInventory } from './components/TransferInventory';
 import { ThermalReceiptModal } from './components/ThermalReceiptModal';
 import { LoginModal } from './components/LoginModal';
 import { DeveloperModal } from './components/DeveloperModal';
@@ -75,7 +93,7 @@ import { LicenseAgreement } from './components/LicenseAgreement';
 import { LicenseGate } from './components/LicenseGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ClockTamperGateModal } from './components/ClockTamperGateModal';
-import { can, isAdmin } from './utils/permissions';
+import { accessibleBusinessIds, can, isAdmin } from './utils/permissions';
 import {
   addClockOverrideAlert,
   clearClockOverrideAlerts,
@@ -103,15 +121,30 @@ import {
 // and all 1.4.9-line modules are unlocked). Single local fallback user only
 // used when no session exists yet.
 const OPEN_SOURCE_USER: User = {
-  id: 'abu-muhseen-communications-local-user',
+  id: 'dasault-360-local-user',
   fullName: 'Administrator',
   username: 'admin',
   password: '',
   role: 'System Admin',
-  capabilities: ['sell', 'inventory', 'view_sales', 'customers', 'expenses', 'view_reports', 'printer_settings', 'admin'],
+  capabilities: ['sell', 'inventory', 'transfers', 'view_sales', 'customers', 'expenses', 'view_reports', 'printer_settings', 'receipts', 'themes', 'admin'],
   status: 'active',
   createdAt: '2026-01-01',
 };
+
+const TAB_CAPABILITY: Record<ShellTab, Capability> = {
+  dashboard: 'sell',
+  pos: 'sell',
+  inventory: 'inventory',
+  transfer: 'transfers',
+  customers: 'customers',
+  sales: 'view_sales',
+  expenses: 'expenses',
+  financials: 'view_reports',
+  printer: 'printer_settings',
+  analytics: 'admin',
+  admin: 'admin',
+};
+
 import { saveWorkspace, loadWorkspace, PosWorkspace, InventoryDraft, WorkspaceSnapshot } from './utils/workspace';
 import { useDisableBrowserInterference } from './hooks/useDisableBrowserInterference';
 import { isTauriRuntime } from './utils/db';
@@ -119,26 +152,65 @@ import { isTauriRuntime } from './utils/db';
 function MainAppContent() {
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<
-    'pos' | 'inventory' | 'customers' | 'sales' | 'financials' | 'expenses' | 'printer' | 'analytics' | 'admin'
-  >('pos');
+  const [activeTab, setActiveTab] = useState<ShellTab>('dashboard');
+
+  // v2.1.2 — business registry. Records shown below always belong to the
+  // active business; summaries drive the F1 dashboard.
+  const [businesses, setBusinesses] = useState<Business[]>(() => loadBusinesses());
+  const [activeBusinessId, setActiveBusinessId] = useState<string>(() => getActiveBusinessId());
+  const [businessSummaries, setBusinessSummaries] = useState<BusinessSummary[]>(() => getBusinessSummaries());
+  const [transfers, setTransfers] = useState<InventoryTransfer[]>(() => loadInventoryTransfers());
 
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [customers, setCustomers] = useState<Customer[]>(() => loadCustomers());
   const [debtEntries, setDebtEntries] = useState<DebtEntry[]>(() => loadDebtEntries());
   const [sales, setSales] = useState<SaleRecord[]>(() => loadSales());
-  // v2.1.1 — Ledger stock events. Re-renders the moment a restock lands.
+  // v2.1.2 — Ledger stock events. Re-renders the moment a restock lands.
   const [stockMovements, setStockMovements] = useState<StockMovement[]>(() => loadStockMovements());
   const [expenditures, setExpenditures] = useState<Expenditure[]>(() => loadExpenditures());
   const [printerConfig, setPrinterConfig] = useState<ThermalPrinterConfig>(() => loadPrinterConfig());
   const [users, setUsers] = useState<User[]>(() => loadUsers());
   const [categories, setCategories] = useState<Category[]>(() => loadCategories());
 
+  const refreshBusinessState = React.useCallback(() => {
+    setBusinesses(loadBusinesses());
+    setActiveBusinessId(getActiveBusinessId());
+    setBusinessSummaries(getBusinessSummaries());
+    setTransfers(loadInventoryTransfers());
+  }, []);
+
+  const refreshBusinessRecords = React.useCallback(() => {
+    setProducts([...loadProducts()]);
+    setCustomers([...loadCustomers()]);
+    setSales([...loadSales()]);
+    setDebtEntries([...loadDebtEntries()]);
+    setExpenditures([...loadExpenditures()]);
+    setStockMovements([...loadStockMovements()]);
+    refreshBusinessState();
+  }, [refreshBusinessState]);
+
   // Current logged in user — restored from sessionStorage so a browser
   // refresh keeps the session (only closing the tab/window clears it).
   // v1.5.1 full build: authentication is enabled, session restored on refresh.
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     EDITION.isOpenSource ? OPEN_SOURCE_USER : getActiveUser()
+  );
+
+  // v2.1.2 — one admin owns every business; staff only see the businesses the
+  // admin assigned to their account. Older staff without an assignment keep
+  // the business already open so an upgrade never exposes another shop.
+  const adminSession = isAdmin(currentUser);
+  const allowedBusinessIds = useMemo(
+    () => accessibleBusinessIds(currentUser, businesses, activeBusinessId),
+    [currentUser, businesses, activeBusinessId]
+  );
+  const visibleBusinesses = useMemo(
+    () => businesses.filter((b) => allowedBusinessIds.includes(b.id)),
+    [businesses, allowedBusinessIds]
+  );
+  const visibleSummaries = useMemo(
+    () => businessSummaries.filter((s) => allowedBusinessIds.includes(s.id)),
+    [businessSummaries, allowedBusinessIds]
   );
 
   // v2.0.6 clock override / FLASHALERT. The alert list is persistent
@@ -234,6 +306,7 @@ function MainAppContent() {
       const cats = loadCategories();
       if (cats.length > 0) setCategories([...cats]);
       setUsers([...loadUsers()]);
+      refreshBusinessState();
     };
     window.addEventListener('storage-ready', refresh);
     const onStorageWarning = (e: Event) => {
@@ -324,7 +397,7 @@ function MainAppContent() {
     setIsReceiptModalOpen(true);
   };
 
-  // v2.1.1 — every positive stock delta becomes a dated Ledger debit row.
+  // v2.1.2 — every positive stock delta becomes a dated Ledger debit row.
   // Sales never call this; they are credited separately from SaleRecord.
   const recordProductMovement = (
     before: Product | null,
@@ -472,6 +545,16 @@ function MainAppContent() {
   const handleSavePrinterConfig = (newConfig: ThermalPrinterConfig) => {
     setPrinterConfig(newConfig);
     savePrinterConfig(newConfig);
+    // Keep this business's receipt identity in sync with Hardware Config.
+    void updateBusiness(activeBusinessId, {
+      name: newConfig.businessName || newConfig.storeName,
+      address: newConfig.address,
+      phone: newConfig.phone,
+      tagline: newConfig.tagline,
+      receiptHeaderNote: newConfig.receiptHeaderNote,
+      receiptFooterNote: newConfig.receiptFooterNote,
+      logoDataUrl: newConfig.logoDataUrl,
+    }).then(refreshBusinessState);
   };
 
   // Today Sales Total Calculation — use local date (not UTC) to avoid off-by-one in WAT (UTC+1).
@@ -739,6 +822,87 @@ function MainAppContent() {
     showToast('Clock verified — FLASHALERT cleared and sales are back to normal.', 'success');
   }, [showToast]);
 
+  // v2.1.2 — business, transfer and reset handlers.
+  const handleSwitchBusiness = async (id: string) => {
+    if (!allowedBusinessIds.includes(id)) {
+      showToast('That business is not assigned to this account.', 'error');
+      return;
+    }
+    const ok = await switchBusiness(id);
+    if (!ok) {
+      showToast('The business could not be opened. Nothing was changed.', 'error');
+      return;
+    }
+    window.location.reload();
+  };
+
+  const businessRedirectRef = React.useRef('');
+  useEffect(() => {
+    const target = allowedBusinessIds[0];
+    if (!currentUser || !target || allowedBusinessIds.includes(activeBusinessId)) return;
+    if (businessRedirectRef.current === target) return;
+    businessRedirectRef.current = target;
+    void switchBusiness(target).then((ok) => {
+      if (ok) window.location.reload();
+      else businessRedirectRef.current = '';
+    });
+  }, [currentUser, allowedBusinessIds, activeBusinessId]);
+
+  // If a capability was changed while a page was open, move the account to
+  // the first page it is still allowed to use. Dashboard is the business
+  // picker, so every account can open it even without a sell capability.
+  const canOpenTab = (tab: ShellTab): boolean =>
+    tab === 'dashboard' || can(currentUser, TAB_CAPABILITY[tab]);
+  useEffect(() => {
+    if (!currentUser || canOpenTab(activeTab)) return;
+    const firstAllowed = (Object.keys(TAB_CAPABILITY) as ShellTab[]).find(canOpenTab);
+    if (firstAllowed) setActiveTab(firstAllowed);
+  }, [currentUser, activeTab]);
+
+  const handleAddBusiness = async (input: {
+    name: string;
+    address: string;
+    phone: string;
+    tagline: string;
+    receiptHeaderNote: string;
+    receiptFooterNote: string;
+    themeId?: string;
+  }) => {
+    await addBusiness({ ...input, createdBy: currentUser.username });
+    refreshBusinessState();
+    showToast(`Business "${input.name}" added.`, 'success');
+  };
+
+  const handleSetBusinessTheme = async (id: string, themeId: string | null) => {
+    await setBusinessTheme(id, themeId);
+    setBusinesses(loadBusinesses());
+    showToast(
+      themeId ? 'Default theme saved for this business.' : 'This business will follow the current theme.',
+      'success'
+    );
+  };
+
+  const handleTransfer = async (input: {
+    toBusinessId: string;
+    productId: string;
+    cartons: number;
+    loosePieces: number;
+    mode: 'PARTIAL' | 'FULL' | 'ALL_PRODUCTS';
+    note: string;
+    recordedBy: string;
+  }) => {
+    const result = await transferStockToBusiness(input);
+    setProducts([...loadProducts()]);
+    refreshBusinessState();
+    showToast(`${result.length} product line(s) transferred.`, 'success');
+  };
+
+  const handleSelectiveReset = async (options: ResetOptions) => {
+    await resetBusinessData(options);
+    refreshBusinessRecords();
+    showToast(options.full ? 'Business data cleared.' : 'Selected records cleared.', 'success');
+  };
+
   // Full-screen login gate: rendered instead of the POS shell whenever the
   // session has no signed-in user.
   if (!currentUser && !EDITION.isOpenSource) {
@@ -763,6 +927,9 @@ function MainAppContent() {
         currentUserRole={currentUser.role}
         currentUserCapabilities={currentUser.capabilities || []}
         businessName={printerConfig.businessName || printerConfig.storeName}
+        businesses={visibleBusinesses}
+        activeBusinessId={activeBusinessId}
+        onSwitchBusiness={(id) => void handleSwitchBusiness(id)}
         todaySalesTotal={todaySalesTotal}
         products={products}
         customers={customers}
@@ -775,6 +942,37 @@ function MainAppContent() {
         clockAlerts={isAdmin(currentUser) ? [] : clockAlerts}
         onVerifyClock={() => setIsClockVerifyOpen(true)}
       >
+      {activeTab === 'dashboard' && (
+        <Dashboard
+          businesses={visibleBusinesses}
+          summaries={visibleSummaries}
+          activeBusinessId={activeBusinessId}
+          currentUser={currentUser.username}
+          currentUserRole={currentUser.role}
+          showStockValues={adminSession}
+          onSwitchBusiness={(id) => void handleSwitchBusiness(id)}
+          onAddBusiness={handleAddBusiness}
+          onSetBusinessTheme={(id, themeId) => void handleSetBusinessTheme(id, themeId)}
+          onNavigate={(tab) => setActiveTab(tab)}
+          canNavigate={(tab) => can(currentUser, TAB_CAPABILITY[tab])}
+          onMarkSetupStep={(step) => {
+            void markBusinessSetupStep(activeBusinessId, step).then(refreshBusinessState);
+          }}
+        />
+      )}
+
+      {activeTab === 'transfer' && can(currentUser, 'transfers') && (
+        <TransferInventory
+          businesses={visibleBusinesses}
+          activeBusinessId={activeBusinessId}
+          products={products}
+          transfers={transfers}
+          currentUser={currentUser.username}
+          currentUserRole={currentUser.role}
+          onTransfer={handleTransfer}
+        />
+      )}
+
       {activeTab === 'pos' && can(currentUser, 'sell') && (
         <POSModule
           key={`pos-${currentUser.id}`}
@@ -917,7 +1115,10 @@ function MainAppContent() {
           currentUserRole={currentUser.role}
           users={users}
           categories={categories}
+          businesses={businesses}
+          activeBusinessId={activeBusinessId}
           onUpdateUsers={handleUpdateUsers}
+          onSelectiveReset={(options) => handleSelectiveReset(options)}
           onCategoriesChange={(cats) => {
             setCategories(cats);
             saveCategories(cats);
@@ -1007,7 +1208,7 @@ export default function App() {
   const [licenseAccepted, setLicenseAcceptedState] = useState<boolean>(() => isLicenseAccepted());
   const [licenseAction, setLicenseAction] = useState<'agree' | 'decline' | null>(null);
 
-  // License key activation gate (ABU MUHSEEN COMMUNICATIONS edition ONLY).
+  // License key activation gate (Dasault 360 edition ONLY).
   // The free/open-source v2.1.0 build and customized-name bundles never
   // require a license — the gates below short-circuit via
   // requiresLicenseActivation.
@@ -1122,8 +1323,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="ABU MUHSEEN COMMUNICATIONS" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">ABU MUHSEEN COMMUNICATIONS</div>
+          <img src="/logo.png" alt="Dasault 360" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Dasault 360</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Loading…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
@@ -1171,7 +1372,7 @@ export default function App() {
     );
   }
 
-  if (requiresLicenseActivation && !licenseAccepted && !licenseAction) {
+  if (!licenseAccepted && !licenseAction) {
     return (
       <ToastProvider>
         <LicenseAgreement onAgree={handleAgree} onDecline={handleDecline} />
@@ -1179,14 +1380,14 @@ export default function App() {
     );
   }
 
-  if (requiresLicenseActivation && licenseAction === 'decline') {
+  if (licenseAction === 'decline') {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl p-8 text-center text-slate-200">
             <h3 className="text-lg font-bold text-white mb-2">Agreement Declined</h3>
             <p className="text-sm text-slate-400 mb-6">
-              You must accept the license agreement to use ABU MUHSEEN COMMUNICATIONS. The app will now close.
+              You must accept the license agreement to use Dasault 360. The app will now close.
             </p>
             <button
               onClick={() => {
@@ -1272,8 +1473,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="ABU MUHSEEN COMMUNICATIONS" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">ABU MUHSEEN COMMUNICATIONS</div>
+          <img src="/logo.png" alt="Dasault 360" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Dasault 360</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Checking installation…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
@@ -1297,7 +1498,7 @@ export default function App() {
             <div className="max-w-3xl mx-auto max-h-[42vh] overflow-y-auto bg-amber-950/95 border border-amber-500/50 rounded-2xl p-4 text-amber-100 shadow-2xl">
               <div className="font-black text-sm">Restore from backup</div>
               <p className="text-xs mt-1 text-amber-200/90">
-                Your data is still on disk — recover it here, then continue to
+                Your records are still stored on this device — recover them here, then continue to
                 create your admin account.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
@@ -1306,7 +1507,7 @@ export default function App() {
                   onClick={runRecoveryScan}
                   className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-black text-xs"
                 >
-                  {recovering ? 'Working…' : 'Scan & unite databases'}
+                  {recovering ? 'Working…' : 'Search for saved records'}
                 </button>
                 <button
                   disabled={recovering}

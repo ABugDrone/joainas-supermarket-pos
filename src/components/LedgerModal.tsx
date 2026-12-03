@@ -27,7 +27,7 @@ export const LedgerModal: React.FC<LedgerModalProps> = ({
   if (!isOpen) return null;
 
   const safeLabel = periodLabel.replace(/[^\w-]+/g, '_');
-  const fileName = `Ledger_${view.mode}_${safeLabel}`;
+  const fileName = `Sales_Journal_${view.mode}_${safeLabel}`;
 
   const handlePrint = () => {
     playPOSBeep();
@@ -53,10 +53,10 @@ export const LedgerModal: React.FC<LedgerModalProps> = ({
         if (!path) return;
         await writeBinaryFile(path, new Uint8Array(pdf.output('arraybuffer')));
       }
-      showToast(`Ledger saved as ${kind.toUpperCase()}.`, 'success');
+      showToast(`Sales Journal saved as ${kind.toUpperCase()}.`, 'success');
     } catch (e) {
-      console.error('Ledger export failed', e);
-      showToast(`Failed to export ledger as ${kind.toUpperCase()}.`, 'error');
+      console.error('Sales Journal export failed', e);
+      showToast(`Failed to export sales journal as ${kind.toUpperCase()}.`, 'error');
     }
   };
 
@@ -69,7 +69,7 @@ export const LedgerModal: React.FC<LedgerModalProps> = ({
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-[var(--text-primary)]">Ledger Preview</h3>
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">Sales Journal Preview</h3>
               <p className="text-sm text-[var(--text-muted)]">{periodLabel}</p>
             </div>
           </div>
@@ -125,7 +125,7 @@ export const LedgerModal: React.FC<LedgerModalProps> = ({
 
         <div className="flex items-center justify-between px-6 py-3 text-xs text-[var(--text-muted)] border-t border-[var(--border-color)]">
           <span>Paper: <strong className="text-[var(--text-secondary)]">A4 (210 × 297 mm)</strong></span>
-          <span>Traditional four-column ledger</span>
+          <span>Traditional four-column sales journal</span>
         </div>
       </div>
     </div>

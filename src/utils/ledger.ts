@@ -1,5 +1,5 @@
 /**
- * v2.1.1 — Reports Ledger calculations.
+ * v2.1.2 — Reports Ledger calculations.
  *
  * Pure, side-effect free. The ledger is a traditional stock account book:
  *   Debit  = opening stock value + each inventory addition
@@ -12,9 +12,26 @@
  */
 import { LedgerBaseline, Product, SaleRecord, StockMovement } from '../types';
 import { isPackProduct } from '../types';
+import {
+  effectivePieceRetailPrice,
+  pieceRetailPrice,
+  productStockValue,
+  roundMoney,
+  stockAdditionValue,
+  stockValueAtRetail,
+  unitRetailPrice,
+} from './stockValuation';
 
-export const roundMoney = (n: number): number =>
-  Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
+// Existing callers import these from the ledger module; keep that surface.
+export {
+  effectivePieceRetailPrice,
+  pieceRetailPrice,
+  productStockValue,
+  roundMoney,
+  stockAdditionValue,
+  stockValueAtRetail,
+  unitRetailPrice,
+};
 
 export const toISODate = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -45,34 +62,6 @@ export function formatLedgerPeriod(mode: LedgerMode, from: string, to: string): 
   if (mode === 'weekly') return `Week of ${from} to ${to}`;
   return `${from} to ${to}`;
 }
-
-/** Retail price of ONE loose piece for a carton/pack product. */
-export const pieceRetailPrice = (p: Product): number => {
-  if (Number(p.pieceRetailPrice || 0) > 0) return Number(p.pieceRetailPrice);
-  const perCarton = Number(p.piecesPerCarton || 0);
-  return perCarton > 0 ? p.retailPrice / perCarton : p.retailPrice;
-};
-
-/** Current stock-on-hand valuation at retail price (cartons + loose pieces). */
-export const productStockValue = (p: Product): number => {
-  const cartons = Math.max(0, Number(p.stockQty || 0));
-  const pieces = isPackProduct(p) ? Math.max(0, Number(p.loosePieces || 0)) : 0;
-  return roundMoney(cartons * Number(p.retailPrice || 0) + pieces * pieceRetailPrice(p));
-};
-
-export const stockValueAtRetail = (products: Product[]): number =>
-  roundMoney((products || []).reduce((sum, p) => sum + productStockValue(p), 0));
-
-/** Retail value of a stock addition (cartons/packs + loose pieces). */
-export const stockAdditionValue = (
-  product: Product,
-  cartonsAdded: number,
-  loosePiecesAdded: number
-): number =>
-  roundMoney(
-    Math.max(0, cartonsAdded) * Number(product.retailPrice || 0) +
-      Math.max(0, loosePiecesAdded) * pieceRetailPrice(product)
-  );
 
 /** Positive stock delta between two product snapshots, or null if none. */
 export function diffStockAddition(

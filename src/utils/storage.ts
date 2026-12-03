@@ -11,8 +11,22 @@ import {
   DebtEntry,
   StockMovement,
   LedgerBaseline,
+  Business,
+  BusinessPayload,
+  BusinessSummary,
+  InventoryTransfer,
+  ResetOptions,
+  isLowStock,
 } from '../types';
 import { INITIAL_PRINTER_CONFIG, DEFAULT_CATEGORIES, LEGACY_DEFAULT_CATEGORIES } from '../data/initialData';
+import { EDITION } from '../config/edition';
+import { stockAdditionValue, stockValueAtRetail } from './stockValuation';
+import {
+  APP_THEMES,
+  applyThemeToDocument,
+  getSavedTheme,
+  ThemeId,
+} from './theme';
 import {
   isValidBackupPayload,
   mergeBackupProducts,
@@ -64,6 +78,12 @@ import {
   dbSetSetting,
   dbDeleteSetting,
   dbClearTable,
+  dbLoadWorkspaces,
+  dbSaveWorkspace,
+  dbDeleteWorkspace,
+  dbLoadTransfers,
+  dbInsertTransfer,
+  dbClearTransfers,
   getDbInfo,
   getDbUrl,
   relocateDatabaseTo,
@@ -78,10 +98,11 @@ import {
   loadStockMovements,
   readLedgerBaselineFromDb,
   readStockMovementsFromDb,
+  replaceStockState,
   wipeStockMovementsFromDb,
 } from './stockMovements';
 
-// v2.1.1 — re-exported so App.tsx can read the Ledger state synchronously.
+// v2.1.2 — re-exported so App.tsx can read the Ledger state synchronously.
 export { loadLedgerBaseline, loadStockMovements };
 import {
   hydrateAnchor as hydrateTimeAnchor,
@@ -123,6 +144,14 @@ let cacheCategories: Category[] = [];
 let cachePrinterConfig: ThermalPrinterConfig | null = null;
 let cacheAdminSetupDone = false;
 let cacheActiveUser: User | null = null;
+
+// v2.1.2 — multiple businesses. Exactly one set of records is live in the
+// caches above; the others are kept as complete saved datasets.
+let cacheBusinesses: Business[] = [];
+let cacheActiveBusinessId = '';
+let cacheWorkspaces: Record<string, string> = {};
+let cacheTransfers: InventoryTransfer[] = [];
+let businessLayerReady = false;
 
 // ============================================================
 // ON-DEVICE DEBUG LOG (v1.4.9)
@@ -443,6 +472,9 @@ interface AutosaveSnapshot {
   printerConfig?: ThermalPrinterConfig | null;
   stockMovements?: StockMovement[];
   ledgerBaseline?: LedgerBaseline | null;
+  businesses?: Business[];
+  activeBusinessId?: string;
+  inventoryTransfers?: InventoryTransfer[];
   timestamp: number;
   version: number;
   appName?: string;
@@ -478,10 +510,13 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     printerConfig: cachePrinterConfig,
     stockMovements: loadStockMovements(),
     ledgerBaseline: loadLedgerBaseline(),
+    businesses: cacheBusinesses,
+    activeBusinessId: cacheActiveBusinessId,
+    inventoryTransfers: cacheTransfers,
     timestamp: Date.now(),
     version: 1,
-    appName: 'ABU MUHSEEN COMMUNICATIONS',
-    appVersion: '2.1.1',
+    appName: 'Dasault 360',
+    appVersion: '2.1.2',
   };
 }
 
@@ -950,9 +985,42 @@ export function adoptBackupPayload(parsed: any): { sales: number; users: number;
     if (payload.printerConfig && !cachePrinterConfig) {
       cachePrinterConfig = payload.printerConfig;
     }
-    // v2.1.1 — Ledger events travel with a backup. Additive only; an older
+    // v2.1.2 — Ledger events travel with a backup. Additive only; an older
     // backup without these fields simply contributes nothing.
     adoptStockMovements((payload as any).stockMovements);
+
+    // v2.1.2 — multiple businesses travel with a full backup. Additive only:
+    // saved datasets are merged by business id and never overwrite a newer
+    // copy that is already on this computer.
+    const savedBusinesses = Array.isArray((payload as any).businesses) ? (payload as any).businesses : [];
+    if (savedBusinesses.length > 0) {
+      const ids = new Set(cacheBusinesses.map((b) => b.id));
+      for (const b of savedBusinesses as Business[]) {
+        if (b && b.id && !ids.has(b.id)) {
+          cacheBusinesses.push(b);
+          ids.add(b.id);
+        }
+      }
+    }
+    const savedWorkspaces = (payload as any).workspaces;
+    if (savedWorkspaces && typeof savedWorkspaces === 'object') {
+      for (const [key, value] of Object.entries(savedWorkspaces)) {
+        if (typeof key === 'string' && typeof value === 'string' && !cacheWorkspaces[key]) {
+          cacheWorkspaces[key] = value;
+        }
+      }
+    }
+    const savedTransfers = Array.isArray((payload as any).inventoryTransfers) ? (payload as any).inventoryTransfers : [];
+    if (savedTransfers.length > 0) {
+      const transferIds = new Set(cacheTransfers.map((t) => t.id));
+      for (const t of savedTransfers as InventoryTransfer[]) {
+        if (t && t.id && !transferIds.has(t.id)) {
+          cacheTransfers.push(t);
+          transferIds.add(t.id);
+        }
+      }
+    }
+    void persistBusinessMeta();
 
     // Defensive assertion: merge must never modify live stock.
     for (const p of cacheProducts) {
@@ -1373,7 +1441,7 @@ export async function initStorage(): Promise<void> {
     cacheAuditLogs = auditLogs;
     cacheCategories = categories;
     cachePrinterConfig = printerConfig;
-    // v2.1.1 — hydrate the Ledger's append-only stock events and its one-time
+    // v2.1.2 — hydrate the Ledger's append-only stock events and its one-time
     // opening baseline BEFORE any sales are computed. Data-preserving: this
     // only reads/mirrors the new additive table.
     hydrateStockMovements(stockMovements, ledgerBaselineRaw);
@@ -1679,6 +1747,11 @@ export async function initStorage(): Promise<void> {
     registerAutosaveHooks();
     saveAutosaveSnapshot(true);
   }
+
+  // v2.1.2 — load or create the business registry AFTER every legacy
+  // migration, so an upgrade adopts the fully restored shop data as
+  // "Business 1" instead of starting from an empty state.
+  await initBusinessLayer();
 
   // v2.0.8 — guarantee the built-in GENERAL CUSTOMER exists (first in the
   // ledger, never deletable). Safe to run on every launch; no-op once present.
@@ -2156,7 +2229,7 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.1 ABU MUHSEEN COMMUNICATIONS upgrade: existing Rabiu / Joainas /
+// v2.1.2 Dasault 360 upgrade: existing Rabiu / Joainas /
 // DIRMS Storebox installs still hold untouched old-brand defaults in SQLite
 // or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
@@ -2654,6 +2727,13 @@ export const resetAllSystemData = async (): Promise<void> => {
   cacheCategories = [...DEFAULT_CATEGORIES];
   cacheAuditLogs = [];
   clearStockMovements();
+  // v2.1.2 — a factory reset returns to one empty business. Saved datasets
+  // for the other businesses and the transfer history are removed too.
+  cacheWorkspaces = {};
+  cacheTransfers = [];
+  cacheBusinesses = [];
+  cacheActiveBusinessId = '';
+  businessLayerReady = false;
   // Single file replaces old snapshot so the cleared state is what reloads.
   saveAutosaveSnapshot();
   if (isTauriRuntime()) {
@@ -2665,6 +2745,11 @@ export const resetAllSystemData = async (): Promise<void> => {
       await dbSaveCategories(DEFAULT_CATEGORIES);
       await dbClearTable('inventory_adjustments');
       await dbClearTable('stock_movements');
+      await dbClearTable('business_workspaces');
+      await dbClearTable('inventory_transfers');
+      await dbDeleteSetting(REGISTRY_DB_KEY);
+      await dbDeleteSetting(ACTIVE_DB_KEY);
+      await dbDeleteSetting(DATA_DB_KEY);
       await wipeStockMovementsFromDb();
     });
     vaultDirty = false;
@@ -2672,6 +2757,576 @@ export const resetAllSystemData = async (): Promise<void> => {
   }
   lsSet(LKEYS.AUDIT_LOGS, []);
 };
+
+// ============================================================
+// MULTIPLE BUSINESSES (v2.1.2)
+// The open business uses the ordinary tables/caches. Every other business
+// has one complete saved dataset. Switching saves the open dataset, loads
+// the target dataset into the caches, then replaces the tables on disk.
+// Staff accounts, categories, display preferences and hardware settings
+// stay shared across all businesses.
+// ============================================================
+
+const BUSINESS_REGISTRY_KEY = 'dasault360_business_registry_v1';
+const ACTIVE_BUSINESS_KEY = 'dasault360_active_business_v1';
+const WORKSPACES_KEY = 'dasault360_business_workspaces_v1';
+const TRANSFERS_KEY = 'dasault360_inventory_transfers_v1';
+const REGISTRY_DB_KEY = 'business_registry_v2_1_2';
+const ACTIVE_DB_KEY = 'active_business_id_v2_1_2';
+const DATA_DB_KEY = 'data_business_id_v2_1_2';
+
+const newId = (prefix: string): string =>
+  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+const localToday = (): string => todayLocal();
+const localNowTime = (): string => new Date().toTimeString().split(' ')[0];
+
+function emptyPayload(): BusinessPayload {
+  return {
+    products: [],
+    sales: [],
+    customers: [],
+    debtEntries: [],
+    contracts: [],
+    microPayments: [],
+    expenditures: [],
+    stockMovements: [],
+    ledgerBaseline: null,
+    updatedAt: Date.now(),
+  };
+}
+
+function normalizePayload(value: unknown): BusinessPayload {
+  const raw = (value && typeof value === 'object' ? value : {}) as Partial<BusinessPayload>;
+  const out = emptyPayload();
+  if (Array.isArray(raw.products)) out.products = raw.products;
+  if (Array.isArray(raw.sales)) out.sales = raw.sales;
+  if (Array.isArray(raw.customers)) out.customers = raw.customers;
+  if (Array.isArray(raw.debtEntries)) out.debtEntries = raw.debtEntries;
+  if (Array.isArray(raw.contracts)) out.contracts = raw.contracts;
+  if (Array.isArray(raw.microPayments)) out.microPayments = raw.microPayments;
+  if (Array.isArray(raw.expenditures)) out.expenditures = raw.expenditures;
+  if (Array.isArray(raw.stockMovements)) out.stockMovements = raw.stockMovements;
+  if (raw.ledgerBaseline && typeof raw.ledgerBaseline.value === 'number') out.ledgerBaseline = raw.ledgerBaseline;
+  if (typeof raw.updatedAt === 'number') out.updatedAt = raw.updatedAt;
+  return out;
+}
+
+function defaultBusiness(): Business {
+  const config = cachePrinterConfig || INITIAL_PRINTER_CONFIG;
+  const name = String(config.businessName || config.storeName || EDITION.appName || '').trim() || 'Business 1';
+  return {
+    id: 'business-1',
+    name,
+    address: config.address || '',
+    phone: config.phone || '',
+    tagline: config.tagline || '',
+    receiptHeaderNote: config.receiptHeaderNote || '',
+    receiptFooterNote: config.receiptFooterNote || '',
+    logoDataUrl: config.logoDataUrl || '',
+    createdAt: Date.now(),
+    createdBy: 'System',
+    setupCompleted: [],
+  };
+}
+
+/** Load the registry and saved datasets; adopt existing shop data as Business 1. */
+export async function initBusinessLayer(): Promise<void> {
+  if (businessLayerReady) return;
+  businessLayerReady = true;
+
+  let registryRaw: string | null = null;
+  let activeRaw: string | null = null;
+  let dataRaw: string | null = null;
+
+  if (isTauriRuntime()) {
+    try {
+      const [r, a, d, ws, transfers] = await Promise.all([
+        dbGetSetting(REGISTRY_DB_KEY),
+        dbGetSetting(ACTIVE_DB_KEY),
+        dbGetSetting(DATA_DB_KEY),
+        dbLoadWorkspaces(),
+        dbLoadTransfers(),
+      ]);
+      registryRaw = r;
+      activeRaw = a;
+      dataRaw = d;
+      cacheWorkspaces = ws || {};
+      cacheTransfers = Array.isArray(transfers) ? transfers : [];
+    } catch (e) {
+      console.error('Failed to load business registry', e);
+    }
+  } else {
+    registryRaw = localStorage.getItem(BUSINESS_REGISTRY_KEY);
+    activeRaw = localStorage.getItem(ACTIVE_BUSINESS_KEY);
+    dataRaw = localStorage.getItem(`${ACTIVE_BUSINESS_KEY}-data`);
+    cacheWorkspaces = lsGet<Record<string, string>>(WORKSPACES_KEY, {});
+    cacheTransfers = lsGet<InventoryTransfer[]>(TRANSFERS_KEY, []);
+  }
+
+  try {
+    const parsed = registryRaw ? JSON.parse(registryRaw) : null;
+    if (Array.isArray(parsed) && parsed.length > 0) cacheBusinesses = parsed as Business[];
+  } catch {
+    cacheBusinesses = [];
+  }
+  if (cacheBusinesses.length === 0) {
+    const first = defaultBusiness();
+    cacheBusinesses = [first];
+    registryRaw = JSON.stringify(cacheBusinesses);
+    // The ordinary tables already hold this business's records; no workspace
+    // snapshot is required for the active business.
+  }
+
+  const wanted = String(activeRaw || cacheBusinesses[0].id || '');
+  cacheActiveBusinessId = cacheBusinesses.some((b) => b.id === wanted)
+    ? wanted
+    : cacheBusinesses[0].id;
+
+  // A switch that was interrupted before the final flush can leave the
+  // tables holding a different business. Repair from that business's saved
+  // dataset before the UI renders.
+  if (dataRaw && dataRaw !== cacheActiveBusinessId && cacheWorkspaces[cacheActiveBusinessId]) {
+    try {
+      applyBusinessPayload(normalizePayload(JSON.parse(cacheWorkspaces[cacheActiveBusinessId])));
+      void persistAllToDatabase(true, 20000);
+    } catch (e) {
+      console.error('Failed to repair an interrupted business switch', e);
+    }
+  }
+  await persistBusinessMeta();
+  saveAutosaveSnapshot(true);
+}
+
+async function persistBusinessMeta(): Promise<void> {
+  try {
+    localStorage.setItem(BUSINESS_REGISTRY_KEY, JSON.stringify(cacheBusinesses));
+    localStorage.setItem(ACTIVE_BUSINESS_KEY, cacheActiveBusinessId);
+    localStorage.setItem(`${ACTIVE_BUSINESS_KEY}-data`, cacheActiveBusinessId);
+    localStorage.setItem(WORKSPACES_KEY, JSON.stringify(cacheWorkspaces));
+    localStorage.setItem(TRANSFERS_KEY, JSON.stringify(cacheTransfers));
+  } catch {}
+  if (isTauriRuntime()) {
+    try {
+      await Promise.all([
+        dbSetSetting(REGISTRY_DB_KEY, JSON.stringify(cacheBusinesses)),
+        dbSetSetting(ACTIVE_DB_KEY, cacheActiveBusinessId),
+        dbSetSetting(DATA_DB_KEY, cacheActiveBusinessId),
+      ]);
+    } catch (e) {
+      console.error('Failed to save business registry', e);
+    }
+  }
+}
+
+function saveWorkspaceRecord(id: string, payload: BusinessPayload): void {
+  const json = JSON.stringify(payload);
+  cacheWorkspaces[id] = json;
+  try {
+    localStorage.setItem(WORKSPACES_KEY, JSON.stringify(cacheWorkspaces));
+  } catch {}
+  if (isTauriRuntime()) void dbSaveWorkspace(id, json).catch((e) => console.error('Workspace save failed', e));
+}
+
+function readWorkspace(id: string): BusinessPayload {
+  const raw = cacheWorkspaces[id];
+  if (!raw) return emptyPayload();
+  try {
+    return normalizePayload(JSON.parse(raw));
+  } catch {
+    return emptyPayload();
+  }
+}
+
+export function captureActivePayload(): BusinessPayload {
+  return {
+    products: [...cacheProducts],
+    sales: [...cacheSales],
+    customers: [...cacheCustomers],
+    debtEntries: [...cacheDebtEntries],
+    contracts: [...cacheContracts],
+    microPayments: [...cacheMicroPayments],
+    expenditures: [...cacheExpenditures],
+    stockMovements: [...loadStockMovements()],
+    ledgerBaseline: loadLedgerBaseline(),
+    updatedAt: Date.now(),
+  };
+}
+
+function applyBusinessPayload(payload: BusinessPayload): void {
+  cacheProducts = [...payload.products];
+  cacheSales = [...payload.sales];
+  cacheCustomers = [...payload.customers];
+  cacheDebtEntries = [...payload.debtEntries];
+  cacheContracts = [...payload.contracts];
+  cacheMicroPayments = [...payload.microPayments];
+  cacheExpenditures = [...payload.expenditures];
+  replaceStockState(payload.stockMovements, payload.ledgerBaseline);
+  ensureGeneralCustomer();
+  ensureLedgerBaseline(cacheProducts);
+  saveAutosaveSnapshot(true);
+}
+
+export const loadBusinesses = (): Business[] => cacheBusinesses.map((b) => ({ ...b }));
+export const getActiveBusinessId = (): string => cacheActiveBusinessId;
+export const getActiveBusiness = (): Business | null =>
+  cacheBusinesses.find((b) => b.id === cacheActiveBusinessId) || cacheBusinesses[0] || null;
+
+const normalizeBusinessTheme = (themeId?: string | null): string | undefined =>
+  APP_THEMES.find((t) => t.id === themeId)?.id;
+
+/** Add a business with its own empty records. */
+export async function addBusiness(input: {
+  name: string;
+  address?: string;
+  phone?: string;
+  tagline?: string;
+  receiptHeaderNote?: string;
+  receiptFooterNote?: string;
+  logoDataUrl?: string;
+  themeId?: string | null;
+  createdBy: string;
+}): Promise<Business> {
+  const name = String(input.name || '').trim();
+  if (!name) throw new Error('Enter a business name.');
+  if (cacheBusinesses.some((b) => b.name.trim().toLowerCase() === name.toLowerCase())) {
+    throw new Error('A business with that name already exists.');
+  }
+  const business: Business = {
+    id: newId('business'),
+    name,
+    address: input.address || '',
+    phone: input.phone || '',
+    tagline: input.tagline || '',
+    receiptHeaderNote: input.receiptHeaderNote || '',
+    receiptFooterNote: input.receiptFooterNote || '',
+    logoDataUrl: input.logoDataUrl || '',
+    themeId: normalizeBusinessTheme(input.themeId),
+    createdAt: Date.now(),
+    createdBy: input.createdBy || 'System',
+    setupCompleted: [],
+  };
+  cacheBusinesses = [...cacheBusinesses, business];
+  saveWorkspaceRecord(business.id, emptyPayload());
+  await persistBusinessMeta();
+  recordAuditLog(business.createdBy, 'System Admin', 'Business Added', `Added business "${name}".`);
+  return business;
+}
+
+export async function updateBusiness(id: string, patch: Partial<Business>): Promise<void> {
+  cacheBusinesses = cacheBusinesses.map((b) => (b.id === id ? { ...b, ...patch, id: b.id } : b));
+  const active = getActiveBusiness();
+  if (active && active.id === id && cachePrinterConfig) {
+    cachePrinterConfig = {
+      ...cachePrinterConfig,
+      businessName: active.name,
+      storeName: active.name,
+      address: active.address,
+      phone: active.phone,
+      tagline: active.tagline || cachePrinterConfig.tagline,
+      receiptHeaderNote: active.receiptHeaderNote || cachePrinterConfig.receiptHeaderNote,
+      receiptFooterNote: active.receiptFooterNote || cachePrinterConfig.receiptFooterNote,
+      logoDataUrl: active.logoDataUrl || cachePrinterConfig.logoDataUrl,
+    };
+    void enqueueWrite(() => dbSavePrinterConfig({ ...cachePrinterConfig as ThermalPrinterConfig }));
+  }
+  await persistBusinessMeta();
+  saveAutosaveSnapshot(true);
+}
+
+/**
+ * Save an optional appearance default for a business. Passing null clears it,
+ * so the business follows whatever theme is currently selected.
+ */
+export async function setBusinessTheme(id: string, themeId: string | null): Promise<void> {
+  const business = cacheBusinesses.find((b) => b.id === id);
+  if (!business) throw new Error('Business not found.');
+  const normalized = normalizeBusinessTheme(themeId);
+  await updateBusiness(id, { themeId: normalized });
+  if (id === cacheActiveBusinessId && normalized) {
+    applyThemeToDocument(normalized as ThemeId);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('business-theme-changed'));
+    }
+  }
+  recordAuditLog(
+    getActiveUser()?.username || 'System',
+    'System Admin',
+    'Business Theme Saved',
+    normalized
+      ? `Set the default theme for "${business.name}" to ${APP_THEMES.find((t) => t.id === normalized)?.name || normalized}.`
+      : `Cleared the default theme for "${business.name}"; it now follows the current theme.`
+  );
+}
+
+export async function markBusinessSetupStep(id: string, step: string): Promise<void> {
+  const business = cacheBusinesses.find((b) => b.id === id);
+  if (!business) return;
+  const done = new Set(business.setupCompleted || []);
+  done.add(step);
+  await updateBusiness(id, { setupCompleted: [...done] });
+}
+
+/**
+ * Change the open business. The outgoing records are saved first and the
+ * incoming records replace the live tables, so a reload can never mix shops.
+ * Returns false (and restores the previous business) if the disk flush fails.
+ */
+export async function switchBusiness(id: string): Promise<boolean> {
+  if (!cacheBusinesses.some((b) => b.id === id)) return false;
+  const previousId = cacheActiveBusinessId;
+  if (previousId === id) return true;
+  const themeBeforeSwitch = getSavedTheme();
+
+  saveWorkspaceRecord(previousId, captureActivePayload());
+  const target = readWorkspace(id);
+  applyBusinessPayload(target);
+  cacheActiveBusinessId = id;
+  const business = getActiveBusiness();
+  const businessTheme = business ? normalizeBusinessTheme(business.themeId) : undefined;
+  if (businessTheme) applyThemeToDocument(businessTheme as ThemeId);
+  if (business && cachePrinterConfig) {
+    cachePrinterConfig = {
+      ...cachePrinterConfig,
+      businessName: business.name,
+      storeName: business.name,
+      address: business.address,
+      phone: business.phone,
+      tagline: business.tagline || cachePrinterConfig.tagline,
+      receiptHeaderNote: business.receiptHeaderNote || cachePrinterConfig.receiptHeaderNote,
+      receiptFooterNote: business.receiptFooterNote || cachePrinterConfig.receiptFooterNote,
+      logoDataUrl: business.logoDataUrl || cachePrinterConfig.logoDataUrl,
+    };
+  }
+  const ok = await persistAllToDatabase(true, 20000);
+  if (!ok) {
+    applyBusinessPayload(readWorkspace(previousId));
+    cacheActiveBusinessId = previousId;
+    applyThemeToDocument(themeBeforeSwitch);
+    await persistBusinessMeta();
+    return false;
+  }
+  await persistBusinessMeta();
+  saveAutosaveSnapshot(true);
+  return true;
+}
+
+/** Complete, portable copy of every business dataset for a backup file. */
+export function exportBusinessWorkspaces(): Record<string, string> {
+  const out: Record<string, string> = { ...cacheWorkspaces };
+  out[cacheActiveBusinessId] = JSON.stringify(captureActivePayload());
+  return out;
+}
+
+export function getBusinessSummaries(): BusinessSummary[] {
+  const today = localToday();
+  return cacheBusinesses.map((business) => {
+    const isActive = business.id === cacheActiveBusinessId;
+    const payload = isActive ? captureActivePayload() : readWorkspace(business.id);
+    const sales = payload.sales || [];
+    const products = payload.products || [];
+    const todays = sales.filter((s) => s.date === today);
+    const amounts = sales.map((s) => Math.max(0, Number((s as any).netTotal ?? s.totalAmount ?? 0)));
+    const todayAmounts = todays.map((s) => Math.max(0, Number((s as any).netTotal ?? s.totalAmount ?? 0)));
+    return {
+      id: business.id,
+      name: business.name,
+      productCount: products.length,
+      salesTodayTotal: Math.round(todayAmounts.reduce((a, b) => a + b, 0) * 100) / 100,
+      salesTodayCount: todays.length,
+      totalSales: Math.round(amounts.reduce((a, b) => a + b, 0) * 100) / 100,
+      receiptCount: sales.length,
+      stockValue: stockValueAtRetail(products),
+      lowStockCount: products.filter((p) => isLowStock(p)).length,
+      customerCount: Math.max(0, (payload.customers || []).length - 1),
+      lastActivity: sales.reduce((max, s) => Math.max(max, Number(s.timestamp || 0)), 0),
+      isActive,
+      setupCompletedCount: (business.setupCompleted || []).length,
+    };
+  });
+}
+
+export const loadInventoryTransfers = (): InventoryTransfer[] =>
+  [...cacheTransfers].sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+
+async function appendTransfer(transfer: InventoryTransfer): Promise<void> {
+  cacheTransfers = [transfer, ...cacheTransfers];
+  try {
+    localStorage.setItem(TRANSFERS_KEY, JSON.stringify(cacheTransfers));
+  } catch {}
+  if (isTauriRuntime()) {
+    try {
+      await dbInsertTransfer(transfer);
+    } catch (e) {
+      console.error('Failed to save inventory transfer', e);
+    }
+  }
+  saveAutosaveSnapshot(true);
+}
+
+export interface TransferStockInput {
+  toBusinessId: string;
+  productId: string; // '*' = transfer every product with stock
+  cartons: number;
+  loosePieces: number;
+  mode: 'PARTIAL' | 'FULL' | 'ALL_PRODUCTS';
+  note?: string;
+  recordedBy: string;
+}
+
+/** Move stock out of the open business into another business. */
+export async function transferStockToBusiness(input: TransferStockInput): Promise<InventoryTransfer[]> {
+  const from = getActiveBusiness();
+  const to = cacheBusinesses.find((b) => b.id === input.toBusinessId);
+  if (!from || !to) throw new Error('Choose a destination business.');
+  if (to.id === from.id) throw new Error('Choose a different destination business.');
+  if (!input.productId) throw new Error('Choose a product to transfer.');
+
+  const productsToMove =
+    input.productId === '*'
+      ? cacheProducts.filter((p) => Math.max(0, Number(p.stockQty || 0)) + Math.max(0, Number(p.loosePieces || 0)) > 0)
+      : cacheProducts.filter((p) => p.id === input.productId);
+  if (productsToMove.length === 0) throw new Error('That product is not in this business.');
+
+  const targetPayload = readWorkspace(to.id);
+  const targetProducts = [...(targetPayload.products || [])];
+  const outgoing: InventoryTransfer[] = [];
+  const updatedSource = [...cacheProducts];
+
+  for (const source of productsToMove) {
+    const isPack = Number(source.piecesPerCarton || 0) > 0;
+    const availableCartons = Math.max(0, Number(source.stockQty || 0));
+    const availableLoose = isPack ? Math.max(0, Number(source.loosePieces || 0)) : 0;
+    const cartons = input.mode === 'FULL' ? availableCartons : Math.max(0, Number(input.cartons || 0));
+    const loose = input.mode === 'FULL' ? availableLoose : Math.max(0, Number(input.loosePieces || 0));
+    if (cartons <= 0 && loose <= 0) continue;
+    if (cartons > availableCartons || loose > availableLoose) {
+      throw new Error(`Not enough stock for ${source.name}.`);
+    }
+
+    const idx = updatedSource.findIndex((p) => p.id === source.id);
+    if (idx >= 0) {
+      const next = { ...updatedSource[idx] };
+      next.stockQty = Math.max(0, Number(next.stockQty || 0) - cartons);
+      if (isPack) next.loosePieces = Math.max(0, Number(next.loosePieces || 0) - loose);
+      updatedSource[idx] = next;
+    }
+
+    const targetIdx = targetProducts.findIndex((p) => p.id === source.id);
+    if (targetIdx >= 0) {
+      const existing = { ...targetProducts[targetIdx] };
+      existing.stockQty = Math.max(0, Number(existing.stockQty || 0)) + cartons;
+      if (isPack) existing.loosePieces = Math.max(0, Number(existing.loosePieces || 0)) + loose;
+      targetProducts[targetIdx] = existing;
+    } else {
+      const added = { ...source, stockQty: cartons, loosePieces: isPack ? loose : 0 };
+      targetProducts.push(added);
+    }
+
+    const value = stockAdditionValue(source, cartons, loose);
+    const now = new Date();
+    outgoing.push({
+      id: newId('transfer'),
+      fromBusinessId: from.id,
+      fromBusinessName: from.name,
+      toBusinessId: to.id,
+      toBusinessName: to.name,
+      productId: source.id,
+      productName: source.name,
+      unit: source.unit || '',
+      cartons,
+      loosePieces: loose,
+      totalPieces: cartons * Number(source.piecesPerCarton || 1) + loose,
+      value,
+      mode: input.mode,
+      note: input.note || '',
+      recordedBy: input.recordedBy || 'System',
+      date: localToday(),
+      time: localNowTime(),
+      timestamp: now.getTime(),
+    });
+  }
+
+  if (outgoing.length === 0) throw new Error('Nothing was available to transfer.');
+  saveProducts(updatedSource);
+  targetPayload.products = targetProducts;
+  targetPayload.updatedAt = Date.now();
+  saveWorkspaceRecord(to.id, targetPayload);
+  for (const transfer of outgoing) await appendTransfer(transfer);
+  recordAuditLog(
+    input.recordedBy || 'System',
+    'System Admin',
+    'Inventory Transferred',
+    `Transferred ${outgoing.length} product line(s) from "${from.name}" to "${to.name}".`
+  );
+  return outgoing;
+}
+
+/** Full or selective reset, scoped to one business or every business. */
+export async function resetBusinessData(options: ResetOptions): Promise<void> {
+  const clear = (payload: BusinessPayload): BusinessPayload => {
+    const next = normalizePayload(payload);
+    const full = options.full;
+    if (full || options.categories.includes('sales')) next.sales = [];
+    if (full || options.categories.includes('inventory')) {
+      next.products = [];
+      next.stockMovements = [];
+      next.ledgerBaseline = null;
+    }
+    if (full || options.categories.includes('customers')) {
+      next.customers = [];
+      next.debtEntries = [];
+      next.contracts = [];
+      next.microPayments = [];
+    }
+    if (full || options.categories.includes('expenses')) next.expenditures = [];
+    if (full || options.categories.includes('journal')) {
+      next.stockMovements = [];
+      next.ledgerBaseline = null;
+    }
+    next.updatedAt = Date.now();
+    return next;
+  };
+
+  const targets =
+    options.scope === 'all'
+      ? cacheBusinesses.map((b) => b.id)
+      : [options.businessId || cacheActiveBusinessId].filter((id) => cacheBusinesses.some((b) => b.id === id));
+
+  for (const id of targets) {
+    if (id === cacheActiveBusinessId) {
+      applyBusinessPayload(clear(captureActivePayload()));
+    } else {
+      saveWorkspaceRecord(id, clear(readWorkspace(id)));
+    }
+  }
+
+  if (options.full || options.categories.includes('audit')) {
+    saveAuditLogs([]);
+  }
+
+  if (options.full || options.categories.includes('transfers')) {
+    cacheTransfers = options.full
+      ? []
+      : cacheTransfers.filter((t) => !targets.includes(t.fromBusinessId) && !targets.includes(t.toBusinessId));
+    try {
+      localStorage.setItem(TRANSFERS_KEY, JSON.stringify(cacheTransfers));
+    } catch {}
+    if (isTauriRuntime()) {
+      await dbClearTransfers().catch(() => undefined);
+      for (const t of cacheTransfers) await dbInsertTransfer(t).catch(() => undefined);
+    }
+  }
+  await persistBusinessMeta();
+  await persistAllToDatabase(true, 20000);
+  const label = options.scope === 'all' ? 'all businesses' : (cacheBusinesses.find((b) => b.id === targets[0])?.name || 'business');
+  recordAuditLog(
+    getActiveUser()?.username || 'System',
+    'System Admin',
+    options.full ? 'Full Business Reset' : 'Selective Reset',
+    `Reset ${label}: ${options.full ? 'all records' : options.categories.join(', ')}.`
+  );
+}
 
 // ============================================================
 // BACKUP FOLDER CONFIGURATION

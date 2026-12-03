@@ -1,6 +1,6 @@
-# ABU MUHSEEN COMMUNICATIONS — ADMIN Password Recovery Guide (v2.1.1)
+# Dasault 360 — ADMIN Password Recovery Guide (v2.1.2)
 
-> **Note for v2.1.1 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Rabiu Entreprises installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
+> **Note for v2.1.2 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Rabiu Entreprises installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
 
 This guide covers the **ADMIN** account only. Staff passwords can be reset by an ADMIN in **Admin → Staff** without this flow.
 
@@ -58,7 +58,7 @@ This guide covers the **ADMIN** account only. Staff passwords can be reset by an
 
 - **SQLite (Tauri desktop):** `app_settings` row with key `admin_recovery`.
 - **localStorage (browser/dev fallback):** `senior_citizen_accessories_admin_recovery_v1`.
-- **App data folder:** `%APPDATA%\com.dronebug.dirms.desktop\` (the Tauri identifier is unchanged so existing shops keep their data). The exact DB path is shown in **Admin → SQLite DB & Backups** and in `db_path.txt`.
+- **App data folder:** `%APPDATA%\com.dronebug.dirms.desktop\` (the Tauri identifier is unchanged so existing shops keep their data). The exact DB path is shown in **Admin → Data & Backups** and in `db_path.txt`.
 - The vault contains `{ questions: [{ id, question, answerHash }], encryptedPassword, createdAt, updatedAt }`.
 - Answers are bcrypt-hashed. `encryptedPassword` is XOR-obfuscated with the local recovery key and base64-encoded (see `src/utils/recovery.ts`).
 
@@ -91,4 +91,4 @@ localStorage.getItem('senior_citizen_accessories_admin_recovery_v1')
 
 ## Build and version
 
-This flow ships in **v2.1.1**. After upgrading an older install, sign in as ADMIN and open **Admin → Security & Recovery** to create or refresh the vault. Until then, the login screen shows **No recovery vault found** after 5 failures and offers the developer path.
+This flow ships in **v2.1.2**. After upgrading an older install, sign in as ADMIN and open **Admin → Security & Recovery** to create or refresh the vault. Until then, the login screen shows **No security question is set** after 5 failures and offers the support recovery path.

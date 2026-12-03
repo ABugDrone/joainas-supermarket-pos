@@ -1,5 +1,5 @@
 /**
- * v2.1.1 — persisted stock-addition events and the Ledger opening baseline.
+ * v2.1.2 — persisted stock-addition events and the Ledger opening baseline.
  *
  * Writes are synchronous to localStorage (so the Ledger updates instantly)
  * and mirrored to SQLite immediately plus at session boundaries. Nothing in
@@ -13,7 +13,8 @@ import {
   dbSaveStockMovements,
   dbSetSetting,
 } from './db';
-import { stockValueAtRetail, toISODate } from './ledger';
+import { toISODate } from './ledger';
+import { stockValueAtRetail } from './stockValuation';
 
 const MOVEMENTS_KEY = 'senior_citizen_accessories_stock_movements_v1';
 const BASELINE_KEY = 'senior_citizen_accessories_ledger_baseline_v1';
@@ -77,6 +78,29 @@ export function hydrateStockMovements(
   }
 }
 
+/**
+ * v2.1.2 business switching: replace the whole movement/baseline state with
+ * the opening business's saved copy. The localStorage mirror is deliberately
+ * overwritten so rows from the previous business cannot leak into the new one.
+ */
+export function replaceStockState(movements: StockMovement[], baseline: LedgerBaseline | null): void {
+  cache = [...(Array.isArray(movements) ? movements : [])].sort(
+    (a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0)
+  );
+  baselineCache = baseline && typeof baseline.value === 'number' ? baseline : null;
+  lsSet(MOVEMENTS_KEY, cache);
+  lsSet(BASELINE_KEY, baselineCache);
+  if (isTauriWriteEnabled()) {
+    void dbSaveStockMovements(cache).catch(() => {});
+    if (baselineCache) void dbSetSetting(LEDGER_BASELINE_DB_KEY, JSON.stringify(baselineCache)).catch(() => {});
+    else void dbDeleteSetting(LEDGER_BASELINE_DB_KEY).catch(() => {});
+  }
+}
+
+function isTauriWriteEnabled(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
 export type StockMovementInput = Omit<StockMovement, 'id' | 'date' | 'time' | 'timestamp'>;
 
 /** Append one inventory addition and persist it everywhere. */
@@ -128,7 +152,7 @@ export async function wipeStockMovementsFromDb(): Promise<void> {
   } catch {}
 }
 
-/** Snapshot the opening stock value once, at first v2.1.1 launch. */
+/** Snapshot the opening stock value once, at first v2.1.2 launch. */
 export function ensureLedgerBaseline(products: Product[]): LedgerBaseline {
   if (baselineCache) return baselineCache;
   const now = new Date();

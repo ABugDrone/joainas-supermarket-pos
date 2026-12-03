@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ABU MUHSEEN COMMUNICATIONS",
-  "mainBinaryName": "ABU MUHSEEN COMMUNICATIONS",
-  "version": "2.1.1",
+  "productName": "Dasault 360",
+  "mainBinaryName": "Dasault 360",
+  "version": "2.1.2",
   "identifier": "com.dronebug.dirms.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "ABU MUHSEEN COMMUNICATIONS",
+        "title": "Dasault 360",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -39,9 +39,9 @@
       "icons/icon.ico"
     ],
     "publisher": "Dronebug Technologies and Services",
-    "copyright": "Copyright (c) 2026 ABU MUHSEEN COMMUNICATIONS. Developed by Dronebug Technologies and Services. All Rights Reserved.",
+    "copyright": "Copyright (c) 2026 Dasault 360. Developed by Dronebug Technologies and Services. All Rights Reserved.",
     "category": "Business",
-    "shortDescription": "ABU MUHSEEN COMMUNICATIONS - Inventory Management System (v2.1.1)",
+    "shortDescription": "Dasault 360 - Inventory Management System (v2.1.2)",
     "windows": {
       "nsis": {
         "installMode": "perMachine"

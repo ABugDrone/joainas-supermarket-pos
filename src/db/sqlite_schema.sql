@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 
 -- --------------------------------------------------------------------
--- 12. STOCK MOVEMENTS (v2.1.1 Reports Ledger)
+-- 12. STOCK MOVEMENTS (v2.1.2 Reports Ledger)
 -- Append-only log of every inventory addition, valued at retail price.
 -- --------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_movements (
@@ -323,3 +323,40 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     movement_timestamp INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_stock_movements_date ON stock_movements(movement_date);
+
+-- --------------------------------------------------------------------
+-- 13. MULTIPLE BUSINESSES (v2.1.2)
+-- A complete saved dataset for each business that is not currently open.
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS business_workspaces (
+    business_id TEXT PRIMARY KEY NOT NULL,
+    payload TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+-- --------------------------------------------------------------------
+-- 14. INVENTORY TRANSFERS (v2.1.2)
+-- Shared, append-only history of stock moved between businesses.
+-- --------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inventory_transfers (
+    id TEXT PRIMARY KEY NOT NULL,
+    from_business_id TEXT NOT NULL,
+    from_business_name TEXT NOT NULL DEFAULT '',
+    to_business_id TEXT NOT NULL,
+    to_business_name TEXT NOT NULL DEFAULT '',
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit TEXT NOT NULL DEFAULT '',
+    cartons REAL NOT NULL DEFAULT 0.0,
+    loose_pieces REAL NOT NULL DEFAULT 0.0,
+    total_pieces REAL NOT NULL DEFAULT 0.0,
+    value REAL NOT NULL DEFAULT 0.0,
+    transfer_mode TEXT NOT NULL DEFAULT 'PARTIAL',
+    note TEXT NOT NULL DEFAULT '',
+    recorded_by TEXT NOT NULL DEFAULT '',
+    transfer_date TEXT NOT NULL,
+    transfer_time TEXT NOT NULL DEFAULT '',
+    transfer_timestamp INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_transfers_timestamp ON inventory_transfers(transfer_timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_inventory_transfers_from ON inventory_transfers(from_business_id);

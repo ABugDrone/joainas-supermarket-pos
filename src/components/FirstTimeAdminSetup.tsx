@@ -64,7 +64,7 @@ export const FirstTimeAdminSetup: React.FC<FirstTimeAdminSetupProps> = ({ onSetu
       const relocated = await relocateDatabaseFolder();
       if (relocated) {
         setBackupFolderPath(relocated); // show in input
-        showToast('Database + backup folder selected: ' + relocated, 'success');
+        showToast('Records and backup folder selected: ' + relocated, 'success');
         return;
       }
     } catch (error) {
@@ -215,7 +215,7 @@ export const FirstTimeAdminSetup: React.FC<FirstTimeAdminSetupProps> = ({ onSetu
         <div className="flex flex-col items-center text-center space-y-4 pb-6 border-b border-[var(--border-color)]">
           <img
             src="/logo.png"
-            alt="ABU MUHSEEN COMMUNICATIONS"
+            alt="Dasault 360"
             className="w-24 h-24 rounded-2xl object-contain"
           />
           <div>
@@ -227,7 +227,7 @@ export const FirstTimeAdminSetup: React.FC<FirstTimeAdminSetupProps> = ({ onSetu
               {step === 'account'
                 ? upgradeMode
                   ? 'Create Your Admin Account — Your Data Is Kept'
-                  : 'Welcome to ABU MUHSEEN COMMUNICATIONS'
+                  : 'Welcome to Dasault 360'
                 : step === 'backup' ? 'Configure Backup Storage' : 'Secure Your ADMIN Account'}
             </h2>
             <p className="text-sm text-[var(--text-muted)] mt-2 max-w-sm mx-auto">
@@ -355,7 +355,7 @@ export const FirstTimeAdminSetup: React.FC<FirstTimeAdminSetupProps> = ({ onSetu
                 ))}
               </select>
               <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                Prices, receipts and reports use this currency. Can be changed later in Admin → Database.
+                Prices, receipts and reports use this currency. You can change it later in Admin → Data & Backups.
               </p>
             </div>
 
@@ -525,7 +525,7 @@ export const FirstTimeAdminSetup: React.FC<FirstTimeAdminSetupProps> = ({ onSetu
         )}
 
         <div className="mt-6 pt-4 border-t border-[var(--border-color)] text-center text-xs text-[var(--text-muted)]">
-          Powered by ABU MUHSEEN COMMUNICATIONS
+          Powered by Dasault 360
         </div>
       </div>
     </div>

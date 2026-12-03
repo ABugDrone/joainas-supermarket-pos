@@ -140,7 +140,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
                 {EDITION.isOpenSource ? (
                   <>
                     <span className="font-bold text-emerald-300">Free / Open Source: </span>
-                    STOREBOX WHITE (light) and AMOLED Black (dark) are included. {UPGRADE_MESSAGE}{' '}
+                    Dasault White (light) and AMOLED Black (dark) are included. {UPGRADE_MESSAGE}{' '}
                     <span className="font-black text-amber-200">{UPGRADE_PRICE_LINE}</span>
                   </>
                 ) : (
@@ -350,7 +350,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
 
                       <div className="mt-1 p-2.5 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-lg">
                         <div className="text-sm font-bold text-[var(--text-primary)]" style={{ fontFamily: familyOpt.familyCss }}>
-                          DIRMS AKAMELU RESOURCES TERMINAL
+                          {EDITION.shortName.toUpperCase()} TERMINAL
                         </div>
                         <div className="text-xs text-[var(--text-muted)] mt-0.5" style={{ fontFamily: familyOpt.familyCss }}>
                             Receipt #RCT-2026-8812 • ₦45,500

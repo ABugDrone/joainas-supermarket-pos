@@ -288,18 +288,18 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // v2.1.1 full custom build: ABU MUHSEEN COMMUNICATIONS business
+  // v2.1.2 full custom build: Dasault 360 business
   // defaults, still fully editable in Hardware Config -> Receipt Printer.
   // Receipts and statements render these values, not a fixed nickname.
-  storeName: 'ABU MUHSEEN COMMUNICATIONS',
+  storeName: 'Dasault 360',
   tagline: 'Inventory Management System',
-  address: 'Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.',
-  phone: '+2347064543109 / +2348132797643',
-  receiptHeaderNote: 'WELCOME TO ABU MUHSEEN COMMUNICATIONS',
+  address: '',
+  phone: '',
+  receiptHeaderNote: 'WELCOME TO Dasault 360',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'ABU MUHSEEN COMMUNICATIONS',
+  businessName: 'Dasault 360',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.1.1 ABU MUHSEEN COMMUNICATIONS Full Build (React + Vite + Tauri Engine)',
+  appVersion: 'v2.1.2 Dasault 360 Full Build',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

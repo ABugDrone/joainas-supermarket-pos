@@ -53,7 +53,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
     <div>
       <div className="px-4 md:px-6 pt-4 flex flex-wrap items-center gap-2">
         {tabButton('financial', 'Financial Record', FileSpreadsheet)}
-        {tabButton('ledger', 'Ledger', BookOpen)}
+        {tabButton('ledger', 'Sales Journal', BookOpen)}
       </div>
       {tab === 'financial' ? (
         <FinancialReports

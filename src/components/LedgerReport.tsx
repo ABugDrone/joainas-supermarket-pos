@@ -58,6 +58,8 @@ const weekRange = (iso: string) => {
 
 const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
+type QuickFilterId = 'today' | 'yesterday' | 'last7' | 'thisMonth' | 'custom';
+
 export const LedgerReport: React.FC<LedgerReportProps> = ({
   sales,
   products,
@@ -109,24 +111,81 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
     [mode, range, bookBaseline, sales, stockMovements, today]
   );
 
+  const yesterday = React.useMemo(() => addDays(today, -1), [today]);
+  const last7From = React.useMemo(() => addDays(today, -6), [today]);
+  const activeQuick: QuickFilterId =
+    mode === 'daily' && selectedDate === today
+      ? 'today'
+      : mode === 'daily' && selectedDate === yesterday
+        ? 'yesterday'
+        : mode === 'interval' && fromDate === last7From && toDate === today
+          ? 'last7'
+          : mode === 'monthly' &&
+              selectedYear === Number(today.slice(0, 4)) &&
+              selectedMonth === Number(today.slice(5, 7)) - 1
+            ? 'thisMonth'
+            : 'custom';
+
+  const quickFilters: Array<{ id: QuickFilterId; label: string; apply: () => void }> = [
+    {
+      id: 'today',
+      label: 'Today',
+      apply: () => {
+        setMode('daily');
+        setSelectedDate(today);
+      },
+    },
+    {
+      id: 'yesterday',
+      label: 'Yesterday',
+      apply: () => {
+        setMode('daily');
+        setSelectedDate(yesterday);
+      },
+    },
+    {
+      id: 'last7',
+      label: 'Last 7 Days',
+      apply: () => {
+        setFromDate(last7From);
+        setToDate(today);
+        setMode('interval');
+      },
+    },
+    {
+      id: 'thisMonth',
+      label: 'This Month',
+      apply: () => {
+        setSelectedYear(Number(today.slice(0, 4)));
+        setSelectedMonth(Number(today.slice(5, 7)) - 1);
+        setMode('monthly');
+      },
+    },
+    {
+      id: 'custom',
+      label: 'Custom',
+      apply: () => setMode('interval'),
+    },
+  ];
+
   const handleExportCsv = async () => {
     const rows = ledgerCsvRows(view);
     const csv = '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
-    const fileName = `Ledger_${mode}_${view.from}_to_${view.to}.csv`;
+    const fileName = `Sales_Journal_${mode}_${view.from}_to_${view.to}.csv`;
     try {
-      const path = await pickExportSavePath(fileName, 'csv', 'Save Ledger CSV');
+      const path = await pickExportSavePath(fileName, 'csv', 'Save Sales Journal CSV');
       if (!path) return;
       await writeBinaryFile(path, new TextEncoder().encode(csv));
       recordAuditLog(
         currentUser,
         currentUserRole,
-        'Exported Ledger',
+        'Exported Sales Journal',
         `Exported ${periodLabel} as CSV (closing balance ${formatMoney(view.closing, currency.code)}).`
       );
-      showToast('Ledger CSV saved.', 'success');
+      showToast('Sales Journal CSV saved.', 'success');
     } catch (e) {
-      console.error('Ledger CSV export failed', e);
-      showToast('Failed to save ledger CSV.', 'error');
+      console.error('Sales Journal CSV export failed', e);
+      showToast('Failed to save sales journal CSV.', 'error');
     }
   };
 
@@ -134,8 +193,8 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
     recordAuditLog(
       currentUser,
       currentUserRole,
-      'Printed Ledger',
-      `Opened A4 ledger preview for ${periodLabel} (closing balance ${formatMoney(view.closing, currency.code)}).`
+      'Printed Sales Journal',
+      `Opened A4 sales journal preview for ${periodLabel} (closing balance ${formatMoney(view.closing, currency.code)}).`
     );
     setIsPrintOpen(true);
   };
@@ -151,7 +210,7 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
         <div>
           <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-cyan-400" />
-            Ledger — Stock &amp; Sales Account
+            Sales Journal — Stock &amp; Sales Account
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Traditional double-entry notebook. {periodLabel}
@@ -182,6 +241,24 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
 
       {/* Date controls */}
       <div className="bg-[#161b22] p-4 rounded-2xl border border-[#30363d] shadow-sm flex flex-wrap items-center gap-4">
+        <div className="w-full flex flex-wrap items-center gap-2 pb-3 border-b border-[#30363d]">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Quick filters
+          </span>
+          {quickFilters.map((filter) => (
+            <button
+              key={filter.id}
+              onClick={filter.apply}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition ${
+                activeQuick === filter.id
+                  ? 'bg-cyan-600/15 border-cyan-500 text-cyan-300'
+                  : 'bg-[#0d1117] border-[#30363d] text-slate-300 hover:text-white'
+              }`}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
         {mode === 'daily' && (
           <label className="flex items-center gap-2 text-xs font-bold text-slate-300">
             <Calendar className="w-4 h-4 text-slate-500" /> Date
@@ -244,7 +321,7 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
             onClick={handlePrint}
             className="py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 border border-cyan-500"
           >
-            <Printer className="w-4 h-4" /> Print Ledger
+            <Printer className="w-4 h-4" /> Print Journal
           </button>
         </div>
       </div>
@@ -271,7 +348,7 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
         ))}
       </div>
 
-      {/* On-screen four-column ledger paper */}
+      {/* On-screen four-column sales journal paper */}
       <div className="bg-[#161b22] rounded-2xl border border-[#30363d] shadow-lg p-6 md:p-8 max-w-4xl mx-auto overflow-x-auto">
         <LedgerPaper view={view} periodLabel={periodLabel} currency={currency.code} />
       </div>

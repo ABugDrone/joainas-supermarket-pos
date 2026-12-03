@@ -1,10 +1,10 @@
-# 🛒 ABU MUHSEEN COMMUNICATIONS - POS & Inventory Management
+# 🛒 Dasault 360 — POS & Inventory Management
 
-v2.1.1 is the **fully unlocked custom build** for **ABU MUHSEEN COMMUNICATIONS** (formerly Rabiu Entreprises). POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
+v2.1.2 is the **fully unlocked custom build** for **Dasault 360**, with support for any number of separate businesses. POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
 
-A modern, full-featured **Point of Sale (POS) and Inventory Management System** built specifically for supermarkets and coldstores. This desktop application combines the power of **React**, **TypeScript**, and **Tauri** to deliver a fast, secure, and user-friendly business management solution.
+A straightforward **Point of Sale (POS) and Inventory Management System** built for supermarkets and coldstores. Everything is saved on the computer, so the app keeps working without an internet connection.
 
-![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)
+![Version](https://img.shields.io/badge/version-2.1.2-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 
@@ -32,12 +32,12 @@ A modern, full-featured **Point of Sale (POS) and Inventory Management System** 
 - **Session Management**: Secure login/logout with user tracking
 
 ### 📊 Reports & Analytics
-- **Two Report Tabs**: **Financial Record** (P&L statement, default) and **Ledger** (traditional account notebook)
+- **Two Report Tabs**: **Financial Record** (P&L statement, default) and **Sales Journal** (traditional account notebook)
 - **Sales Reports**: Daily, weekly, monthly revenue tracking
 - **Customer Analytics**: Purchase history and loyalty point management  
 - **Inventory Reports**: Stock levels, reorder alerts, product performance
 - **Financial Statements**: Revenue, expenses, profit/loss tracking
-- **Ledger**: Daily / weekly / monthly / custom date-interval stock-and-sales book with `Date | Items | Debit | Credit` columns. Debit opens the day with the Maximum Stock Value and records each added-stock event; credit records Sales by Cash, POS/Card, Transfer and Credit. `Value of Stock − Total Sales = Balance c/d`, carried forward as the next day's `Balance b/d` until the next inventory addition. Restocks and sales update the page instantly; A4 print preview (PNG/PDF) and CSV export share the financial statement's letterhead and footer.
+- **Sales Journal**: Daily / weekly / monthly / custom date-interval stock-and-sales book with `Date | Items | Debit | Credit` columns. Debit opens the day with the Maximum Stock Value and records each added-stock event; credit records Sales by Cash, POS/Card, Transfer and Credit. `Value of Stock − Total Sales = Balance c/d`, carried forward as the next day's `Balance b/d` until the next inventory addition. Restocks and sales update the page instantly; A4 print preview (PNG/PDF) and CSV export share the financial statement's letterhead and footer.
 - **Export Capabilities**: Data export for external analysis
 
 ### 🧾 Receipt & Printing
@@ -54,14 +54,27 @@ A modern, full-featured **Point of Sale (POS) and Inventory Management System** 
 - **Touch-friendly**: Optimized for touch screen POS terminals
 
 ### 💾 Data Management
-- **Local SQLite Database**: Fast, reliable local data storage
+- **Records saved on this device**: Fast, reliable local storage
 - **Backup & Restore**: Complete system backup with guided folder setup
 - **Data Import/Export**: JSON-based data migration
 - **Automatic Backups**: Scheduled backup reminders
 
+
+### 🏢 Multiple businesses
+- **Dashboard (F1)**: one page showing stock value, sales today, all-time sales and low-stock counts for every business, with an **Add Business** action and a short guided checklist.
+- **Separate records**: each business has its own inventory, sales, customers, debts, expenses, Sales Journal, receipt details and optional default theme. Staff accounts and hardware settings stay shared.
+- **Transfer Inventory (F4)**: move loose pieces, a full product's stock, or the entire inventory from the open business to another one. Destination products are created automatically with their prices and pack settings.
+- **Transfer History and Audit Trail**: every transfer is recorded with date, source, destination, item, quantity, value and the person who made it. Transfers never post sales or money entries.
+- **Selective reset**: in Admin, clear chosen record types for one business or all businesses, or perform a full factory reset. Every reset requires typed confirmation.
+
+### 📦 Carton and pack valuation
+- Whole cartons/packs are valued at **box price × number of boxes** (e.g. ₦10,000 × 1 = ₦10,000), never box price × total pieces.
+- Loose pieces use the owner's maximum piece price when set (e.g. ₦1,000); when no piece price is set the app derives `box price ÷ pieces per box` (₦10,000 ÷ 12 = ₦833.3333), so 12 pieces value at exactly ₦10,000.
+- The same rule is used in Inventory, stock adjustment, the Dashboard and the Sales Journal.
+
 ## 🚀 Quick Start
 
-### Prerequisites
+### Prerequisites for building from source
 - **Node.js** (v18 or higher)
 - **Rust** (latest stable version)
 - **Git**
@@ -189,10 +202,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🏢 About
 
-**Developed by**: Dronebug Technologies & Services  
-**For**: ABU MUHSEEN COMMUNICATIONS  
-**Head Office**: Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.  
-**Phone / WhatsApp**: +2347064543109 / +2348132797643  
+**Developed by**: Dronebug Technologies & Services
+**For**: Dasault 360
+**Head Office**: your own business address
+**Phone / WhatsApp**: your own phone number
 **Purpose**: Modern retail management solution
 
 ## 📞 Support

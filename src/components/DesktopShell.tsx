@@ -19,12 +19,18 @@ import {
   PackagePlus,
   BarChart3,
   Lock,
+  LayoutDashboard,
+  ArrowLeftRight,
+  Building2,
+  MoreHorizontal,
+  ChevronDown,
+  Plus,
 } from 'lucide-react';
 import { HeaderLogo } from './HeaderLogo';
 import { ClockFlashAlert } from './ClockFlashAlert';
 import { playLowStockAlert } from '../utils/storage';
 import { formatMoney } from '../utils/currency';
-import { Capability, UserRole, Product, Customer, DebtEntry, isLowStock, isPackProduct, formatStock } from '../types';
+import { Capability, UserRole, Product, Customer, DebtEntry, Business, isLowStock, isPackProduct, formatStock } from '../types';
 import type { ClockOverrideAlert } from '../utils/clockOverride';
 import { useToast } from './Toast';
 import {
@@ -40,16 +46,33 @@ import {
   FontFamilyId,
 } from '../utils/theme';
 import { ThemeSelectorModal } from './ThemeSelectorModal';
+import { AccessLockedModal } from './AccessLockedModal';
 import { BRAND_EXPANSION, EDITION, UPGRADE_PRICE_LINE } from '../config/edition';
 
+export type ShellTab =
+  | 'dashboard'
+  | 'pos'
+  | 'inventory'
+  | 'transfer'
+  | 'customers'
+  | 'sales'
+  | 'expenses'
+  | 'financials'
+  | 'printer'
+  | 'analytics'
+  | 'admin';
+
 interface DesktopShellProps {
-  activeTab: 'pos' | 'inventory' | 'customers' | 'sales' | 'financials' | 'expenses' | 'printer' | 'analytics' | 'admin';
-  setActiveTab: (tab: 'pos' | 'inventory' | 'customers' | 'sales' | 'financials' | 'expenses' | 'printer' | 'analytics' | 'admin') => void;
+  activeTab: ShellTab;
+  setActiveTab: (tab: ShellTab) => void;
   currentUser: string;
   currentUserRole: UserRole;
   currentUserCapabilities: Capability[];
   /** Editable business name from Hardware Config; used for the app chrome. */
   businessName?: string;
+  businesses?: Business[];
+  activeBusinessId?: string;
+  onSwitchBusiness?: (id: string) => void;
   todaySalesTotal?: number;
   products: Product[];
   /** v2.0.8 customer debt reminders in the bell. */
@@ -66,12 +89,14 @@ interface DesktopShellProps {
   children: React.ReactNode;
 }
 
-type TabId = 'pos' | 'inventory' | 'customers' | 'sales' | 'financials' | 'expenses' | 'printer' | 'analytics' | 'admin';
+type TabId = ShellTab;
 
 // The capability required to see each module. 'admin' capability implies all.
 const NAV_CAPABILITY: Record<TabId, Capability> = {
+  dashboard: 'sell',
   pos: 'sell',
   inventory: 'inventory',
+  transfer: 'transfers',
   sales: 'view_sales',
   customers: 'customers',
   expenses: 'expenses',
@@ -88,15 +113,22 @@ const NAV_ITEMS: {
   shortcut: string;
   activeColor: string;
 }[] = [
-  { id: 'pos', icon: ShoppingCart, label: 'Sell Service', shortcut: 'F1', activeColor: 'bg-[var(--accent-color)] text-white' },
-  { id: 'inventory', icon: Package, label: 'Inventory', shortcut: 'F2', activeColor: 'bg-emerald-600 text-white' },
-  { id: 'sales', icon: FileText, label: 'Sales', shortcut: 'F3', activeColor: 'bg-amber-600 text-white' },
-  { id: 'customers', icon: Users, label: 'Customers', shortcut: 'F4', activeColor: 'bg-blue-600 text-white' },
-  { id: 'expenses', icon: DollarSign, label: 'Expenses', shortcut: 'F5', activeColor: 'bg-rose-600 text-white' },
-  { id: 'financials', icon: FileSpreadsheet, label: 'Reports', shortcut: 'F6', activeColor: 'bg-violet-600 text-white' },
-  { id: 'printer', icon: Printer, label: 'Hardware Config', shortcut: 'F7', activeColor: 'bg-indigo-600 text-white' },
-  { id: 'analytics', icon: BarChart3, label: 'Analytics', shortcut: 'F8', activeColor: 'bg-sky-600 text-white' },
-  { id: 'admin', icon: ShieldCheck, label: 'Admin', shortcut: 'F9', activeColor: 'bg-purple-600 text-white' },
+  { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', shortcut: 'F1', activeColor: 'bg-[var(--accent-color)] text-white' },
+  { id: 'pos', icon: ShoppingCart, label: 'Sales', shortcut: 'F2', activeColor: 'bg-emerald-600 text-white' },
+  { id: 'inventory', icon: Package, label: 'Inventory', shortcut: 'F3', activeColor: 'bg-amber-600 text-white' },
+  { id: 'transfer', icon: ArrowLeftRight, label: 'Transfer Inventory', shortcut: 'F4', activeColor: 'bg-cyan-600 text-white' },
+  { id: 'sales', icon: FileText, label: 'Sales Records', shortcut: 'F5', activeColor: 'bg-blue-600 text-white' },
+  { id: 'customers', icon: Users, label: 'Customers', shortcut: 'F6', activeColor: 'bg-sky-600 text-white' },
+  { id: 'expenses', icon: DollarSign, label: 'Expenses', shortcut: 'F7', activeColor: 'bg-rose-600 text-white' },
+  { id: 'financials', icon: FileSpreadsheet, label: 'Reports', shortcut: 'F8', activeColor: 'bg-violet-600 text-white' },
+  { id: 'printer', icon: Printer, label: 'Hardware Config', shortcut: 'F9', activeColor: 'bg-indigo-600 text-white' },
+];
+
+// Analytics and Admin live behind the header "More" button so the sidebar
+// stays short and the keyboard map fits F1-F9.
+const MORE_ITEMS: { id: Extract<TabId, 'analytics' | 'admin'>; icon: React.ElementType; label: string }[] = [
+  { id: 'analytics', icon: BarChart3, label: 'Analytics' },
+  { id: 'admin', icon: ShieldCheck, label: 'Admin' },
 ];
 
 export const DesktopShell: React.FC<DesktopShellProps> = ({
@@ -106,6 +138,9 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   currentUserRole,
   currentUserCapabilities,
   businessName,
+  businesses = [],
+  activeBusinessId,
+  onSwitchBusiness,
   products,
   customers = [],
   debtEntries = [],
@@ -126,6 +161,9 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
   // Low-stock alert state: bell badge + dropdown + hourly reminder.
   const [isStockAlertOpen, setIsStockAlertOpen] = React.useState(false);
+  const [isBusinessMenuOpen, setIsBusinessMenuOpen] = React.useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
+  const [lockedFeature, setLockedFeature] = React.useState('');
   const lastStockAlertAtRef = React.useRef<number>(0);
 
   // Theme & Display State
@@ -217,20 +255,47 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   // list after session heal).
   const isAdminRole = currentUserRole === 'System Admin';
   const caps = currentUserCapabilities || [];
-  const visibleItems = NAV_ITEMS.filter((item) => {
-    if (isAdminRole || caps.includes('admin')) return true;
-    return caps.includes(NAV_CAPABILITY[item.id]);
-  });
+  // Dashboard is the business picker, so every signed-in account can open it.
+  // Its contents are still limited to assigned businesses and granted pages.
+  const hasPageAccess = (id: TabId): boolean =>
+    id === 'dashboard' ||
+    isAdminRole ||
+    caps.includes('admin') ||
+    caps.includes(NAV_CAPABILITY[id]);
+  const isPermissionLocked = (id: TabId): boolean => !hasPageAccess(id);
+  const canManageBusinesses = isAdminRole || caps.includes('admin');
+  const hasThemeAccess = canManageBusinesses || caps.includes('themes');
 
-  // If the current active tab is no longer visible (e.g. role change),
-  // fall back to the first visible module.
-  const safeActiveTab: TabId = visibleItems.some((i) => i.id === activeTab)
+  const openThemeSettings = () => {
+    if (!hasThemeAccess) {
+      setLockedFeature('Themes & Display');
+      return;
+    }
+    setIsThemeModalOpen(true);
+  };
+  const isEditionLocked = (id: TabId): boolean =>
+    EDITION.isOpenSource && (id === 'financials' || id === 'analytics');
+
+  // Every page stays visible. Pages the account cannot open carry a lock icon
+  // and explain the reason instead of silently disappearing.
+  const visibleItems = NAV_ITEMS;
+  const visibleMoreItems = MORE_ITEMS;
+  const accessibleTabs: TabId[] = [...NAV_ITEMS, ...MORE_ITEMS]
+    .filter((item) => hasPageAccess(item.id))
+    .map((item) => item.id);
+  const safeActiveTab: TabId = accessibleTabs.includes(activeTab)
     ? activeTab
-    : visibleItems[0]?.id || 'pos';
+    : accessibleTabs[0] || 'dashboard';
 
   React.useEffect(() => {
     applyThemeToDocument(activeTheme);
   }, [activeTheme]);
+
+  React.useEffect(() => {
+    const syncTheme = () => setActiveTheme(getSavedTheme());
+    window.addEventListener('business-theme-changed', syncTheme);
+    return () => window.removeEventListener('business-theme-changed', syncTheme);
+  }, []);
 
   React.useEffect(() => {
     applyFontSizeToDocument(activeFontSize);
@@ -267,18 +332,23 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const keyMap: Record<string, TabId> = {
-        F1: 'pos', F2: 'inventory', F3: 'sales', F4: 'customers',
-        F5: 'expenses', F6: 'financials', F7: 'printer', F8: 'analytics', F9: 'admin',
+        F1: 'dashboard', F2: 'pos', F3: 'inventory', F4: 'transfer',
+        F5: 'sales', F6: 'customers', F7: 'expenses', F8: 'financials', F9: 'printer',
       };
-      if (keyMap[e.key] && visibleItems.some((i) => i.id === keyMap[e.key])) {
-        e.preventDefault();
-        setActiveTab(keyMap[e.key]);
+      const target = keyMap[e.key];
+      if (!target) return;
+      e.preventDefault();
+      if (!hasPageAccess(target)) {
+        const item = NAV_ITEMS.find((i) => i.id === target) || MORE_ITEMS.find((i) => i.id === target);
+        setLockedFeature(item?.label || target);
+        return;
       }
+      setActiveTab(target);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActiveTab, visibleItems]);
+  }, [setActiveTab, isAdminRole, caps]);
 
   return (
     <div className="flex h-screen bg-[var(--bg-app)] text-[var(--text-primary)] font-sans select-none overflow-hidden">
@@ -308,12 +378,26 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
         <nav className="flex flex-col gap-1 w-full px-2 lg:px-3 flex-1">
           {visibleItems.map(({ id, icon: Icon, label, shortcut, activeColor }) => {
             const isActive = safeActiveTab === id;
-            const isLockedTab = EDITION.isOpenSource && (id === 'financials' || id === 'analytics');
+            const permissionLocked = isPermissionLocked(id);
+            const editionLocked = isEditionLocked(id);
+            const isLockedTab = permissionLocked || editionLocked;
             return (
               <button
                 key={id}
-                onClick={() => setActiveTab(id)}
-                title={isLockedTab ? `${label} (Locked — get PRO or a customized version)` : `${label} (${shortcut})`}
+                onClick={() => {
+                  if (permissionLocked) {
+                    setLockedFeature(label);
+                    return;
+                  }
+                  setActiveTab(id);
+                }}
+                title={
+                  permissionLocked
+                    ? `${label} (Only Admin can access)`
+                    : editionLocked
+                      ? `${label} (Locked — get PRO or a customized version)`
+                      : `${label} (${shortcut})`
+                }
                 className={`sidebar-nav-btn group flex items-center gap-3 px-3 lg:px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-150 ${
                   isActive
                     ? `${activeColor} shadow-md`
@@ -359,11 +443,20 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
         {/* Theme Settings Button */}
         <button
-          onClick={() => setIsThemeModalOpen(true)}
+          onClick={openThemeSettings}
           className="flex items-center justify-center lg:justify-start gap-3 px-3 lg:px-4 py-3 mx-2 rounded-xl text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition"
-          title="Themes & Display Settings"
+          title={
+            hasThemeAccess
+              ? 'Themes & Display Settings'
+              : 'Themes & Display Settings (Only Admin can access)'
+          }
         >
-          <Palette className="w-5 h-5 shrink-0 text-[var(--text-muted)]" />
+          <span className="relative shrink-0">
+            <Palette className="w-5 h-5 text-[var(--text-muted)]" />
+            {!hasThemeAccess && (
+              <Lock className="w-3 h-3 absolute -bottom-1 -right-1 text-amber-400 bg-black/60 rounded-full p-[1px]" />
+            )}
+          </span>
           <span className="hidden lg:inline">Display</span>
         </button>
 
@@ -409,14 +502,107 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
           {/* Breadcrumb / Current Tab label */}
           <div className="hidden lg:flex items-center gap-2">
-            <span className="text-sm text-[var(--text-muted)]">Module:</span>
-            <span className="text-sm font-semibold text-[var(--text-primary)] capitalize">
-              {visibleItems.find(n => n.id === safeActiveTab)?.label || 'Sell Service'}
+            <span className="text-sm text-[var(--text-muted)]">Page:</span>
+            <span className="text-sm font-semibold text-[var(--text-primary)]">
+              {visibleItems.find(n => n.id === safeActiveTab)?.label ||
+                visibleMoreItems.find(n => n.id === safeActiveTab)?.label ||
+                'Dashboard'}
             </span>
           </div>
 
           {/* Right side of header */}
           <div className="flex items-center gap-3">
+            {/* Business switcher — the open business owns all visible records */}
+            {businesses.length > 0 && (
+              <div className="relative">
+                <button
+                  onClick={() => setIsBusinessMenuOpen((v) => !v)}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-primary)] hover:border-cyan-500"
+                  title="Switch business"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline max-w-[160px] truncate">
+                    {businesses.find((b) => b.id === activeBusinessId)?.name || businesses[0].name}
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+                </button>
+                {isBusinessMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-64 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xl shadow-2xl z-50 overflow-hidden">
+                    <div className="px-3 py-2 text-[10px] font-black uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border-color)]">
+                      Open a business
+                    </div>
+                    <div className="max-h-64 overflow-y-auto">
+                      {businesses.map((b) => (
+                        <button
+                          key={b.id}
+                          onClick={() => {
+                            setIsBusinessMenuOpen(false);
+                            if (b.id !== activeBusinessId) onSwitchBusiness?.(b.id);
+                          }}
+                          className={`w-full text-left px-3 py-2.5 text-xs flex items-center justify-between gap-2 hover:bg-[var(--bg-hover)] ${
+                            b.id === activeBusinessId ? 'text-cyan-400 font-black' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          <span className="truncate">{b.name}</span>
+                          {b.id === activeBusinessId && <span className="text-[9px] uppercase">Open</span>}
+                        </button>
+                      ))}
+                    </div>
+                    {canManageBusinesses && (
+                      <button
+                        onClick={() => {
+                          setIsBusinessMenuOpen(false);
+                          setActiveTab('dashboard');
+                        }}
+                        className="w-full px-3 py-2.5 text-xs font-bold text-cyan-400 border-t border-[var(--border-color)] hover:bg-[var(--bg-hover)] flex items-center gap-2"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Business
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* More — Analytics and Admin stay reachable without filling the sidebar */}
+            {visibleMoreItems.length > 0 && (
+              <div className="relative">
+                <button
+                  onClick={() => setIsMoreMenuOpen((v) => !v)}
+                  className="p-2 rounded-lg bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  title="More pages"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+                {isMoreMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-44 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xl shadow-2xl z-50 overflow-hidden">
+                    {visibleMoreItems.map(({ id, icon: Icon, label }) => {
+                      const permissionLocked = isPermissionLocked(id);
+                      return (
+                        <button
+                          key={id}
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            if (permissionLocked) {
+                              setLockedFeature(label);
+                              return;
+                            }
+                            setActiveTab(id);
+                          }}
+                          className={`w-full px-3 py-2.5 text-xs flex items-center gap-2 hover:bg-[var(--bg-hover)] ${
+                            safeActiveTab === id ? 'text-cyan-400 font-black' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" /> {label}
+                          {permissionLocked && <Lock className="ml-auto w-3.5 h-3.5 text-amber-400" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Low stock + debt-due notification bell */}
             <div className="relative">
               {(() => {
@@ -515,7 +701,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
                     </div>
                     {lowStockProducts.length === 0 ? (
                       <div className="px-4 py-4 text-center text-sm text-[var(--text-muted)]">
-                        All products are well stocked. 🎉
+                        All products are well stocked.
                       </div>
                     ) : (
                       lowStockProducts.map((p) => (
@@ -580,11 +766,16 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
             {/* Theme button (mobile only) */}
             <button
-              onClick={() => setIsThemeModalOpen(true)}
+              onClick={openThemeSettings}
               className="lg:hidden p-2 rounded-lg bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
-              title="Display Settings"
+              title={hasThemeAccess ? 'Display Settings' : 'Display Settings (Only Admin can access)'}
             >
-              <Palette className="w-4 h-4" />
+              <span className="relative block">
+                <Palette className="w-4 h-4" />
+                {!hasThemeAccess && (
+                  <Lock className="w-2.5 h-2.5 absolute -bottom-1 -right-1 text-amber-400 bg-black/60 rounded-full p-[1px]" />
+                )}
+              </span>
             </button>
 
             {/* Clock */}
@@ -604,7 +795,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
         {/* Bottom Status Bar */}
         <footer className="bg-[var(--bg-header)] border-t border-[var(--border-color)] px-6 py-2 flex items-center justify-between text-xs shrink-0">
           <div className="flex items-center gap-4 text-[var(--text-muted)]">
-            <span>{brandName} • Inventory Management • SQLite Synced</span>
+            <span>{brandName} • Inventory Management • Saved on this device</span>
             <button
               onClick={onOpenDevModal}
               className="text-[var(--accent-color)] hover:underline font-medium transition"
@@ -628,6 +819,11 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
         onSelectFontSize={(newSize) => setActiveFontSize(newSize)}
         onSelectFontFamily={(newFamily) => setActiveFontFamily(newFamily)}
         onClose={() => setIsThemeModalOpen(false)}
+      />
+
+      <AccessLockedModal
+        feature={lockedFeature}
+        onClose={() => setLockedFeature('')}
       />
     </div>
   );

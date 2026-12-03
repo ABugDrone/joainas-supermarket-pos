@@ -1,4 +1,4 @@
-// ABU MUHSEEN COMMUNICATIONS v2.1.1 — full/professional custom build.
+// Dasault 360 v2.1.2 — full/professional custom build.
 // Built on the fully unlocked v2.1.0 custom release: trusted-clock hardening,
 // currency selection, installment ledger, service units, box-first sale lines,
 // discounts/coupons, box-derived wholesale piece pricing, and the new Reports
@@ -7,9 +7,9 @@
 // in the app UI.
 
 export const EDITION = {
-  appName: 'ABU MUHSEEN COMMUNICATIONS',
-  shortName: 'ABU MUHSEEN COMMUNICATIONS',
-  version: '2.1.1',
+  appName: 'Dasault 360',
+  shortName: 'Dasault 360',
+  version: '2.1.2',
   editionLabel: 'Full Build',
   isOpenSource: false,
   // All themes are unlocked. STOREBOX WHITE matches the earlier custom build.
@@ -20,7 +20,7 @@ export const EDITION = {
   premiumPriceEUR: '',
   premiumPriceNGN: '',
   premiumPriceNote: '',
-  upgradeTarget: 'ABU MUHSEEN COMMUNICATIONS Full Build',
+  upgradeTarget: 'Dasault 360 Full Build',
   // Developer/support contact stays with Dronebug Technologies & Services.
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
@@ -32,12 +32,12 @@ export const EDITION = {
 export const BRAND_EXPANSION = 'Inventory Management System';
 
 /**
- * v2.1.1 — one identity everywhere: app, window, backups, receipts,
- * financial records and the ledger all read "ABU MUHSEEN COMMUNICATIONS".
+ * v2.1.2 — one identity everywhere: app, window, backups, receipts,
+ * financial records and the ledger all read "Dasault 360".
  * The header name is user-configurable in Hardware Config; these are defaults.
  */
-export const BRANDED_DOCUMENT_NAME = 'ABU MUHSEEN COMMUNICATIONS';
-export const BRANDED_NAME_LINE = 'ABU MUHSEEN COMMUNICATIONS';
+export const BRANDED_DOCUMENT_NAME = 'Dasault 360';
+export const BRANDED_NAME_LINE = 'Dasault 360';
 export const BRANDED_NICKNAME_LINE = '';
 
 /** Every feature is already unlocked; these strings remain for safe imports. */

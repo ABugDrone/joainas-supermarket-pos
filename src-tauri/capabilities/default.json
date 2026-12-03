@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities for the ABU MUHSEEN COMMUNICATIONS main window",
+  "description": "Capabilities for the Dasault 360 main window",
   "windows": ["main"],
   "permissions": [
     "core:default",

@@ -1,4 +1,4 @@
-import { Capability, CAPABILITY_PRESETS, UserRole, User } from '../types';
+import { Business, Capability, CAPABILITY_PRESETS, UserRole, User } from '../types';
 
 // Full access is only granted to accounts holding the 'admin' capability.
 // Everyone else can only ever see/do what their capabilities allow.
@@ -18,6 +18,35 @@ export const can = (user: CapabilityUser, cap: Capability): boolean => {
 
 export const hasAny = (user: CapabilityUser, caps: Capability[]): boolean =>
   caps.some((c) => can(user, c));
+
+/**
+ * Businesses an account is allowed to open. Administrators always see every
+ * business. Staff only see the businesses chosen by the administrator; older
+ * staff accounts without an assignment keep the business already open so an
+ * upgrade never exposes a second shop by accident.
+ */
+export const accessibleBusinessIds = (
+  user: CapabilityUser,
+  businesses: Business[],
+  fallbackActiveId?: string
+): string[] => {
+  if (isAdmin(user)) return businesses.map((b) => b.id);
+  const assigned = (user as User | null | undefined)?.assignedBusinessIds;
+  if (Array.isArray(assigned) && assigned.length > 0) {
+    return businesses.filter((b) => assigned.includes(b.id)).map((b) => b.id);
+  }
+  if (fallbackActiveId && businesses.some((b) => b.id === fallbackActiveId)) {
+    return [fallbackActiveId];
+  }
+  return [];
+};
+
+export const canAccessBusiness = (
+  user: CapabilityUser,
+  businessId: string,
+  businesses: Business[],
+  fallbackActiveId?: string
+): boolean => accessibleBusinessIds(user, businesses, fallbackActiveId).includes(businessId);
 
 // Sensible default capabilities for a given preset role.
 export const defaultCapabilitiesFor = (role: UserRole): Capability[] => {
