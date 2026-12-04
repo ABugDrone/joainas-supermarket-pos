@@ -307,6 +307,13 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       showToast('Pieces per carton/pack must be at least 1 for a carton/pack unit.', 'error');
       return;
     }
+    // Stock value is calculated in pieces, so the maximum per-piece price is
+    // mandatory for any carton/pack item. Legacy items keep a derived rate
+    // until they are edited, but new/edited items must supply the real value.
+    if (isPack && Math.max(0, Number((formData as any).pieceRetailPrice) || 0) <= 0) {
+      showToast('Enter the Maximum price per piece for carton/pack items.', 'error');
+      return;
+    }
     const loose = isPack ? Math.max(0, Math.trunc(Number((formData as any).loosePieces) || 0)) : 0;
 
     const payload: Product = {
@@ -889,7 +896,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-300 mb-1 text-[11px]">Max / piece ({curSym})</label>
+                        <label className="block text-slate-300 mb-1 text-[11px]">Max / piece ({curSym}) <span className="text-rose-400">*</span></label>
                         <NumberInput
                           placeholder="0"
                           value={(formData as any).pieceRetailPrice || 0}
@@ -932,8 +939,8 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
                       )}
                     </div>
                     <p className="text-[10px] text-slate-500 leading-snug">
-                      Leave these blank to derive piece prices from the carton price ÷ {formData.piecesPerCarton || 1} pieces.
-                      Set them when a loose piece must be priced differently from a carton share.
+                      Required: enter the maximum price of ONE piece. All cartons are converted to pieces and valued at this rate.
+                      Older items without it use carton price ÷ {formData.piecesPerCarton || 1} pieces until edited.
                     </p>
                   </div>
                 </div>

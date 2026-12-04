@@ -1,10 +1,10 @@
 # 🛒 Dasault 360 — POS & Inventory Management
 
-v2.1.2 is the **fully unlocked custom build** for **Dasault 360**, with support for any number of separate businesses. POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
+v2.1.3 is the **fully unlocked custom build** for **Dasault 360**, with support for any number of separate businesses. POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Rabiu build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
 
 A straightforward **Point of Sale (POS) and Inventory Management System** built for supermarkets and coldstores. Everything is saved on the computer, so the app keeps working without an internet connection.
 
-![Version](https://img.shields.io/badge/version-2.1.2-blue.svg)
+![Version](https://img.shields.io/badge/version-2.1.3-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 

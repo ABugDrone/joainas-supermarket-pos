@@ -119,8 +119,8 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({ product, onC
             </span>
             {pack && (
               <span className="block text-[10px] text-slate-500 mt-0.5">
-                Cartons count once at {formatMoney(product.retailPrice || product.minPrice || 0)} each;
-                pieces at {formatMoney(effectivePieceRetailPrice(product))} each.
+                All {next * (product.piecesPerCarton || 0) + nextLoose} pieces are valued at{' '}
+                {formatMoney(effectivePieceRetailPrice(product))} each — the maximum per-piece price.
               </span>
             )}
           </div>

@@ -1,6 +1,25 @@
 # Dasault 360 POS System — Changelog
 
 
+## Version 2.1.3 — Dasault 360 Full Build (2026-12-04)
+
+### 📐 Correct carton and pack stock valuation
+- All carton/pack stock is now valued **in pieces at the owner's maximum price per piece**: `total pieces × Max / piece`. Whole boxes are no longer added on top of the pieces, which previously inflated the total.
+- Example: 25 cartons of 6 pieces plus 5 loose pieces = 155 pieces × ₦5,000 = **₦775,000**.
+- Inventory, the Dashboard, Stock Adjust, the Sales Journal and inventory transfers all share one valuation helper.
+- Adding or editing a carton/pack item now **requires a Maximum price per piece**. Existing items keep a derived rate from the box price until they are edited, so upgrading does not change saved records.
+
+### 🧭 Navigation cleanup
+- **Analytics (F11)** and **Admin (F12)** now have their own sidebar icons and shortcuts. The three-dot More menu has been removed completely.
+- Lock icons and the plain-language "Only Admin can access this feature" message still apply to pages a staff account cannot open.
+
+### 🛒 Faster selling
+- Click anywhere on a product row in Sales to add it to the bill. The **+ Add** button still works and no longer adds twice.
+
+### 🔢 Version
+- All UI version labels, backup metadata, installer details and documentation now read **v2.1.3**. In-place upgrades keep the same app identifier and database file, so stocks, sales, customers, staff and audit history are preserved.
+
+
 ## Version 2.1.2 — Dasault 360 Full Build (2026-12-02)
 
 ### 🏪 Rebrand — Dasault 360
@@ -19,9 +38,10 @@
 - Existing records are adopted as **Business 1** on first v2.1.2 launch; saved datasets for other businesses are additive and fully portable in backups.
 
 ### 📦 Carton and pack valuation fix
-- Whole cartons/packs are valued at **carton price × cartons**; loose pieces use the owner's maximum piece price when set, otherwise `carton price ÷ pieces per carton`.
-- A ₦10,000 box of 12 is now valued at ₦10,000 (or 12 pieces at ₦833.3333 when no piece price is set), not ₦120,000.
-- Inventory totals, stock adjustment, the Dashboard and the Sales Journal share one valuation helper.
+- Every carton/pack is converted to pieces and the whole stock is valued at the **Maximum price per piece**. `Max / piece` is now required when adding or editing a carton/pack item.
+- Example: 25 cartons × 6 pieces + 5 loose pieces = 155 pieces; at ₦5,000 maximum per piece the stock value is **₦775,000** (not ₦900,000).
+- Legacy items without a maximum piece price still derive `carton price ÷ pieces per carton`, so a ₦10,000 box of 12 remains ₦10,000 until the owner edits it and enters the real piece maximum.
+- Inventory totals, stock adjustment, stock additions, the Dashboard and the Sales Journal share one valuation helper.
 
 ### 📓 Sales Journal and cleaner wording
 - The Reports tab formerly called Ledger is now **Sales Journal**, including its A4 heading, preview, exports and filenames.
@@ -37,6 +57,11 @@
 ### 🧹 Full or selective reset
 - Admin → **Reset Records** clears selected record types for one business or all businesses, or performs a full factory reset.
 - Every reset requires typing **RESET** and is written to the Audit Trail. User accounts and login are preserved.
+
+### 🔧 Post-preview corrections
+- **Analytics (F11)** and **Admin (F12)** now have dedicated sidebar icons. The three-dot overflow menu was removed completely.
+- In **Sales**, the entire product row is clickable to add that item to the bill; the **+ Add** button remains as a shortcut and does not double-add.
+- Carton/pack valuation was corrected to value all pieces at the entered maximum price per piece, with the key example above tied exactly to ₦775,000.
 
 ## Version 2.1.1 — ABU MUHSEEN COMMUNICATIONS Full Build (2026-12-01)
 

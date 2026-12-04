@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import {
   effectivePieceRetailPrice,
@@ -23,7 +25,7 @@ const makeProduct = (overrides: Partial<Product> = {}): Product => ({
   ...overrides,
 });
 
-describe('v2.1.2 — carton/pack stock valuation', () => {
+describe('v2.1.2 — carton/pack stock valuation in pieces', () => {
   test('a N10,000 carton of 12 values at N10,000, never N120,000', () => {
     const box = makeProduct({
       unit: 'carton',
@@ -51,7 +53,7 @@ describe('v2.1.2 — carton/pack stock valuation', () => {
     expect(productStockValue(box)).toBe(10000);
   });
 
-  test('an explicit piece price values loose pieces at that maximum', () => {
+  test('the maximum per-piece price values EVERY piece, including cartons', () => {
     const box = makeProduct({
       unit: 'carton',
       piecesPerCarton: 12,
@@ -62,8 +64,23 @@ describe('v2.1.2 — carton/pack stock valuation', () => {
     });
 
     expect(effectivePieceRetailPrice(box)).toBe(1000);
-    // One carton is still 10,000; the two loose pieces are 1,000 each.
-    expect(productStockValue(box)).toBe(12000);
+    // 1 carton × 12 + 2 loose = 14 pieces at the N1,000 maximum.
+    expect(productStockValue(box)).toBe(14000);
+  });
+
+  test('25 cartons of 6 plus 5 loose pieces at N5,000 each is N775,000', () => {
+    const plus = makeProduct({
+      unit: 'carton',
+      piecesPerCarton: 6,
+      stockQty: 25,
+      loosePieces: 5,
+      retailPrice: 45000,
+      minPrice: 30000,
+      pieceRetailPrice: 5000,
+    });
+
+    expect(plus.retailPrice).toBe(45000);
+    expect(productStockValue(plus)).toBe(775000);
   });
 
   test('whole cartons and loose pieces are added independently', () => {
@@ -76,6 +93,29 @@ describe('v2.1.2 — carton/pack stock valuation', () => {
     });
 
     expect(stockAdditionValue(box, 1, 3)).toBeCloseTo(10000 + 3 * (10000 / 12), 2);
+  });
+
+  test('stock additions use total pieces at the maximum per-piece price', () => {
+    const box = makeProduct({
+      unit: 'carton',
+      piecesPerCarton: 6,
+      stockQty: 25,
+      loosePieces: 5,
+      retailPrice: 45000,
+      pieceRetailPrice: 5000,
+    });
+
+    // One added carton (6 pieces) plus three loose pieces = 9 × N5,000.
+    expect(stockAdditionValue(box, 1, 3)).toBe(45000);
+  });
+
+  test('the inventory form requires a maximum price per piece for cartons', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/InventoryModule.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('Enter the Maximum price per piece for carton/pack items.');
+    expect(source).toContain('Max / piece ({curSym}) <span className="text-rose-400">*</span>');
   });
 
   test('plain goods and uncounted items keep their own rules', () => {

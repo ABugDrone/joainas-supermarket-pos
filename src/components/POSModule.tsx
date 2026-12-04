@@ -483,7 +483,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
         barcodeInputRef.current?.focus();
       } else {
         // Name match on a product: select only, so nothing ever auto-adds goods.
-        showToast(`Selected ${matched.name} — tap + Add to put it on the bill.`, 'info');
+        showToast(`Selected ${matched.name} — tap the product row to put it on the bill.`, 'info');
       }
     } else {
       showToast(`No product found matching barcode or code "${barcodeQuery}"`, 'warning');
@@ -1410,7 +1410,12 @@ export const POSModule: React.FC<POSModuleProps> = ({
                         const isOut = stockStatus === 'out';
                         const sn = (gridPage - 1) * GRID_PAGE_SIZE + idx + 1;
                         return (
-                          <tr key={p.id} className={`border-b border-[var(--border-color)] last:border-0 ${idx % 2 === 0 ? 'bg-[var(--bg-surface)]' : 'bg-[var(--bg-app)]'} hover:bg-[var(--bg-hover)] transition`}>
+                          <tr
+                            key={p.id}
+                            onClick={() => requestAddToCart(p, 1)}
+                            title={`Add ${p.name} to the bill`}
+                            className={`cursor-pointer border-b border-[var(--border-color)] last:border-0 ${idx % 2 === 0 ? 'bg-[var(--bg-surface)]' : 'bg-[var(--bg-app)]'} hover:bg-[var(--bg-hover)] transition`}
+                          >
                             <td className="py-2.5 px-3 font-bold text-[var(--text-muted)]">{sn}</td>
                             <td className="py-2.5 px-3">
                               <div className="font-bold text-[var(--text-primary)] flex items-center gap-2">
@@ -1433,7 +1438,15 @@ export const POSModule: React.FC<POSModuleProps> = ({
                             <td className="py-2.5 px-3 text-center text-[11px] text-[var(--text-muted)]">{p.unit}</td>
                             <td className="py-2.5 px-3 text-center"><span className="inline-flex px-2 py-1 rounded-full text-[11px] font-bold text-white" style={{ backgroundColor: stockColor }}>{isOut ? 'OUT' : p.stockQty}</span></td>
                             <td className="py-2.5 px-3 text-center">
-                              <button onClick={() => requestAddToCart(p, 1)} className="px-3 py-1 rounded-lg text-xs font-black bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white">+ Add</button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  requestAddToCart(p, 1);
+                                }}
+                                className="px-3 py-1 rounded-lg text-xs font-black bg-[var(--accent-color)] hover:bg-[var(--accent-hover)] text-white"
+                              >
+                                + Add
+                              </button>
                             </td>
                           </tr>
                         );

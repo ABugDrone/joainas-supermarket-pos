@@ -1,6 +1,6 @@
 [package]
 name = "senior-citizen-accessories-pos"
-version = "2.1.2"
+version = "2.1.3"
 description = "Dasault 360 Inventory Management System"
 authors = ["Dronebug Technologies & Services"]
 edition = "2021"

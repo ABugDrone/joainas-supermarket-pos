@@ -20,10 +20,10 @@ const NEW_ADDRESS =
   '';
 const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.1.2 full build`, () => {
-  test('release is 2.1.2 everywhere', () => {
-    expect(EDITION.version).toBe('2.1.2');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.1.2');
+describe(`${NEW_NAME} 2.1.3 full build`, () => {
+  test('release is 2.1.3 everywhere', () => {
+    expect(EDITION.version).toBe('2.1.3');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.1.3');
     expect(DEVELOPER_INFO.appVersion).toContain('Full Build');
   });
 
@@ -135,6 +135,10 @@ describe(`${NEW_NAME} 2.1.2 full build`, () => {
     const shell = readFileSync(resolve(process.cwd(), 'src/components/DesktopShell.tsx'), 'utf8');
     expect(shell).toContain("F1: 'dashboard'");
     expect(shell).toContain("F4: 'transfer'");
+    expect(shell).toContain("F11: 'analytics'");
+    expect(shell).toContain("F12: 'admin'");
+    expect(shell).not.toContain('MoreHorizontal');
+    expect(shell).not.toContain('More pages');
     expect(shell).not.toContain('SQLite Synced');
   });
 

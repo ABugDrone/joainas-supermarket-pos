@@ -1,4 +1,4 @@
-// Dasault 360 v2.1.2 — full/professional custom build.
+// Dasault 360 v2.1.3 — full/professional custom build.
 // Built on the fully unlocked v2.1.0 custom release: trusted-clock hardening,
 // currency selection, installment ledger, service units, box-first sale lines,
 // discounts/coupons, box-derived wholesale piece pricing, and the new Reports
@@ -9,7 +9,7 @@
 export const EDITION = {
   appName: 'Dasault 360',
   shortName: 'Dasault 360',
-  version: '2.1.2',
+  version: '2.1.3',
   editionLabel: 'Full Build',
   isOpenSource: false,
   // All themes are unlocked. STOREBOX WHITE matches the earlier custom build.

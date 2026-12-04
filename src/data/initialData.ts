@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.1.2 Dasault 360 Full Build',
+  appVersion: 'v2.1.3 Dasault 360 Full Build',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

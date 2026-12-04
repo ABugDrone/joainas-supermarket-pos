@@ -516,7 +516,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     timestamp: Date.now(),
     version: 1,
     appName: 'Dasault 360',
-    appVersion: '2.1.2',
+    appVersion: '2.1.3',
   };
 }
 

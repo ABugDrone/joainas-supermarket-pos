@@ -22,7 +22,6 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Building2,
-  MoreHorizontal,
   ChevronDown,
   Plus,
 } from 'lucide-react';
@@ -122,13 +121,8 @@ const NAV_ITEMS: {
   { id: 'expenses', icon: DollarSign, label: 'Expenses', shortcut: 'F7', activeColor: 'bg-rose-600 text-white' },
   { id: 'financials', icon: FileSpreadsheet, label: 'Reports', shortcut: 'F8', activeColor: 'bg-violet-600 text-white' },
   { id: 'printer', icon: Printer, label: 'Hardware Config', shortcut: 'F9', activeColor: 'bg-indigo-600 text-white' },
-];
-
-// Analytics and Admin live behind the header "More" button so the sidebar
-// stays short and the keyboard map fits F1-F9.
-const MORE_ITEMS: { id: Extract<TabId, 'analytics' | 'admin'>; icon: React.ElementType; label: string }[] = [
-  { id: 'analytics', icon: BarChart3, label: 'Analytics' },
-  { id: 'admin', icon: ShieldCheck, label: 'Admin' },
+  { id: 'analytics', icon: BarChart3, label: 'Analytics', shortcut: 'F11', activeColor: 'bg-fuchsia-600 text-white' },
+  { id: 'admin', icon: ShieldCheck, label: 'Admin', shortcut: 'F12', activeColor: 'bg-slate-700 text-white' },
 ];
 
 export const DesktopShell: React.FC<DesktopShellProps> = ({
@@ -162,7 +156,6 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   // Low-stock alert state: bell badge + dropdown + hourly reminder.
   const [isStockAlertOpen, setIsStockAlertOpen] = React.useState(false);
   const [isBusinessMenuOpen, setIsBusinessMenuOpen] = React.useState(false);
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = React.useState(false);
   const [lockedFeature, setLockedFeature] = React.useState('');
   const lastStockAlertAtRef = React.useRef<number>(0);
 
@@ -279,8 +272,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   // Every page stays visible. Pages the account cannot open carry a lock icon
   // and explain the reason instead of silently disappearing.
   const visibleItems = NAV_ITEMS;
-  const visibleMoreItems = MORE_ITEMS;
-  const accessibleTabs: TabId[] = [...NAV_ITEMS, ...MORE_ITEMS]
+  const accessibleTabs: TabId[] = NAV_ITEMS
     .filter((item) => hasPageAccess(item.id))
     .map((item) => item.id);
   const safeActiveTab: TabId = accessibleTabs.includes(activeTab)
@@ -328,18 +320,19 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
     };
   }, []);
 
-  // Keyboard shortcut listener (F1 to F9) — only for visible modules.
+  // Keyboard shortcut listener (F1-F9, F11-F12) — only for visible modules.
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const keyMap: Record<string, TabId> = {
         F1: 'dashboard', F2: 'pos', F3: 'inventory', F4: 'transfer',
         F5: 'sales', F6: 'customers', F7: 'expenses', F8: 'financials', F9: 'printer',
+        F11: 'analytics', F12: 'admin',
       };
       const target = keyMap[e.key];
       if (!target) return;
       e.preventDefault();
       if (!hasPageAccess(target)) {
-        const item = NAV_ITEMS.find((i) => i.id === target) || MORE_ITEMS.find((i) => i.id === target);
+        const item = NAV_ITEMS.find((i) => i.id === target);
         setLockedFeature(item?.label || target);
         return;
       }
@@ -504,9 +497,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
           <div className="hidden lg:flex items-center gap-2">
             <span className="text-sm text-[var(--text-muted)]">Page:</span>
             <span className="text-sm font-semibold text-[var(--text-primary)]">
-              {visibleItems.find(n => n.id === safeActiveTab)?.label ||
-                visibleMoreItems.find(n => n.id === safeActiveTab)?.label ||
-                'Dashboard'}
+              {visibleItems.find(n => n.id === safeActiveTab)?.label || 'Dashboard'}
             </span>
           </div>
 
@@ -559,45 +550,6 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
                         <Plus className="w-3.5 h-3.5" /> Add Business
                       </button>
                     )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* More — Analytics and Admin stay reachable without filling the sidebar */}
-            {visibleMoreItems.length > 0 && (
-              <div className="relative">
-                <button
-                  onClick={() => setIsMoreMenuOpen((v) => !v)}
-                  className="p-2 rounded-lg bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  title="More pages"
-                >
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
-                {isMoreMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-44 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xl shadow-2xl z-50 overflow-hidden">
-                    {visibleMoreItems.map(({ id, icon: Icon, label }) => {
-                      const permissionLocked = isPermissionLocked(id);
-                      return (
-                        <button
-                          key={id}
-                          onClick={() => {
-                            setIsMoreMenuOpen(false);
-                            if (permissionLocked) {
-                              setLockedFeature(label);
-                              return;
-                            }
-                            setActiveTab(id);
-                          }}
-                          className={`w-full px-3 py-2.5 text-xs flex items-center gap-2 hover:bg-[var(--bg-hover)] ${
-                            safeActiveTab === id ? 'text-cyan-400 font-black' : 'text-[var(--text-secondary)]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" /> {label}
-                          {permissionLocked && <Lock className="ml-auto w-3.5 h-3.5 text-amber-400" />}
-                        </button>
-                      );
-                    })}
                   </div>
                 )}
               </div>

@@ -145,10 +145,11 @@ export interface Product {
   piecesPerCarton?: number;
   loosePieces?: number;
   /**
-   * v2.0.8 dual-ladder pricing. The fields above describe the WHOLE
-   * carton/pack; these describe ONE loose piece. When unset, POS falls back
-   * to the carton price divided by piecesPerCarton so old catalogues still
-   * sell correctly.
+   * Dual-ladder pricing. The fields above describe the WHOLE carton/pack;
+   * these describe ONE piece. `pieceRetailPrice` is the MAXIMUM PRICE PER PIECE
+   * and is required for carton/pack stock valuation: every carton is converted
+   * to pieces and valued at this rate. When unset (legacy data), valuation
+   * derives a piece price from carton price / piecesPerCarton until edited.
    */
   pieceCostPrice?: number;
   pieceMinPrice?: number;
