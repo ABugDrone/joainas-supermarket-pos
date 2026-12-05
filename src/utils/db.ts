@@ -12,6 +12,7 @@ import {
   DebtEntry,
   StockMovement,
   InventoryTransfer,
+  DayBookEntry,
 } from '../types';
 
 // Tauri runtime detection — the SQL plugin only exists inside the desktop shell.
@@ -334,6 +335,14 @@ const SCHEMA_CREATES: string[] = [
     transfer_date TEXT NOT NULL,
     transfer_time TEXT NOT NULL DEFAULT '',
     transfer_timestamp INTEGER NOT NULL
+  )`,
+  // v2.1.4 — notebook entries for the active business. Inactive businesses
+  // carry their entries inside business_workspaces, so this is additive only.
+  `CREATE TABLE IF NOT EXISTS day_book_entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    business_id TEXT NOT NULL DEFAULT '',
+    entry_payload TEXT NOT NULL,
+    entry_timestamp INTEGER NOT NULL
   )`,
 ];
 
@@ -1994,4 +2003,47 @@ export async function dbClearTransfers(): Promise<void> {
   const d = await getDb();
   if (!d) return;
   await d.execute('DELETE FROM inventory_transfers', []);
+}
+
+// ============================================================
+// DAY BOOK (v2.1.4)
+// ============================================================
+
+export async function dbLoadDayBook(businessId: string): Promise<DayBookEntry[]> {
+  const d = await getDb();
+  if (!d) return [];
+  const rows = await d.select<{ entry_payload: string }[]>(
+    'SELECT entry_payload FROM day_book_entries WHERE business_id = ? ORDER BY entry_timestamp ASC',
+    [businessId]
+  );
+  const out: DayBookEntry[] = [];
+  for (const row of rows) {
+    try {
+      out.push(JSON.parse(row.entry_payload) as DayBookEntry);
+    } catch {}
+  }
+  return out;
+}
+
+export async function dbSaveDayBook(businessId: string, entries: DayBookEntry[]): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  await d.execute('DELETE FROM day_book_entries WHERE business_id = ?', [businessId]);
+  for (const entry of entries) {
+    await d.execute(
+      `INSERT INTO day_book_entries (id, business_id, entry_payload, entry_timestamp)
+       VALUES (?, ?, ?, ?)`,
+      [entry.id, businessId, JSON.stringify(entry), entry.timestamp]
+    );
+  }
+}
+
+export async function dbClearDayBook(businessId?: string): Promise<void> {
+  const d = await getDb();
+  if (!d) return;
+  if (businessId) {
+    await d.execute('DELETE FROM day_book_entries WHERE business_id = ?', [businessId]);
+  } else {
+    await d.execute('DELETE FROM day_book_entries', []);
+  }
 }

@@ -15,6 +15,7 @@ export type Capability =
   | 'receipts'
   | 'themes'
   | 'transfers'
+  | 'daybook'
   | 'admin';
 
 // Preset bundles so the admin can quickly assign sensible role combinations.
@@ -30,6 +31,7 @@ export const CAPABILITY_PRESETS: Record<string, Capability[]> = {
     'receipts',
     'themes',
     'transfers',
+    'daybook',
     'admin',
   ],
   'Store Manager': [
@@ -43,10 +45,11 @@ export const CAPABILITY_PRESETS: Record<string, Capability[]> = {
     'printer_settings',
     'receipts',
     'themes',
+    'daybook',
   ],
-  Cashier: ['sell', 'view_sales', 'customers', 'receipts', 'printer_settings'],
-  'Inventory Staff': ['inventory', 'transfers', 'customers', 'receipts'],
-  Accountant: ['view_sales', 'view_reports', 'expenses', 'receipts'],
+  Cashier: ['sell', 'view_sales', 'customers', 'receipts', 'printer_settings', 'daybook'],
+  'Inventory Staff': ['inventory', 'transfers', 'customers', 'receipts', 'daybook'],
+  Accountant: ['view_sales', 'view_reports', 'expenses', 'receipts', 'daybook'],
 };
 
 export interface User {
@@ -429,6 +432,35 @@ export interface StockMovement {
   timestamp: number; // epoch ms
 }
 
+/** v2.1.4 — a notebook entry created at a shop, approved by that shop's Admin. */
+export interface DayBookEntry {
+  id: string;
+  kind: 'sale' | 'expense';
+  status: 'draft' | 'approved';
+  /** Created once at the shop. Date and time are locked forever. */
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm:ss
+  timestamp: number;
+  /** Editable while the entry is a draft. */
+  productId?: string;
+  barcode?: string;
+  productName?: string;
+  quantity?: number;
+  rate?: number;
+  amount: number;
+  paymentMethod?: PaymentMethod;
+  customerName?: string;
+  expenseCategory?: Expenditure['category'];
+  description?: string;
+  note?: string;
+  /** Set when an Admin approves the draft into a real sale/expense. */
+  approvedAt?: number;
+  approvedBy?: string;
+  linkedRecordId?: string;
+  /** Set when the entry arrives from another machine in a daily pack. */
+  sourceBusiness?: string;
+}
+
 /** v2.1.2 — opening book value, snapshotted once at first 2.1.2 launch. */
 export interface LedgerBaseline {
   date: string; // YYYY-MM-DD — the day the books open
@@ -470,6 +502,8 @@ export interface BusinessPayload {
   expenditures: Expenditure[];
   stockMovements: StockMovement[];
   ledgerBaseline: LedgerBaseline | null;
+  /** v2.1.4 — shop notebooks travel with their business. */
+  dayBook?: DayBookEntry[];
   updatedAt: number;
 }
 

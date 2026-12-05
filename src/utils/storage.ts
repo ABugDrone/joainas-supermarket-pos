@@ -1,4 +1,5 @@
 import {
+  Capability,
   Product,
   Customer,
   SaleRecord,
@@ -15,12 +16,14 @@ import {
   BusinessPayload,
   BusinessSummary,
   InventoryTransfer,
+  DayBookEntry,
   ResetOptions,
   isLowStock,
 } from '../types';
 import { INITIAL_PRINTER_CONFIG, DEFAULT_CATEGORIES, LEGACY_DEFAULT_CATEGORIES } from '../data/initialData';
 import { EDITION } from '../config/edition';
 import { stockAdditionValue, stockValueAtRetail } from './stockValuation';
+import { deductSoldStock } from './stock';
 import {
   APP_THEMES,
   applyThemeToDocument,
@@ -84,6 +87,9 @@ import {
   dbLoadTransfers,
   dbInsertTransfer,
   dbClearTransfers,
+  dbLoadDayBook,
+  dbSaveDayBook,
+  dbClearDayBook,
   getDbInfo,
   getDbUrl,
   relocateDatabaseTo,
@@ -151,6 +157,7 @@ let cacheBusinesses: Business[] = [];
 let cacheActiveBusinessId = '';
 let cacheWorkspaces: Record<string, string> = {};
 let cacheTransfers: InventoryTransfer[] = [];
+let cacheDayBook: DayBookEntry[] = [];
 let businessLayerReady = false;
 
 // ============================================================
@@ -475,6 +482,7 @@ interface AutosaveSnapshot {
   businesses?: Business[];
   activeBusinessId?: string;
   inventoryTransfers?: InventoryTransfer[];
+  dayBook?: DayBookEntry[];
   timestamp: number;
   version: number;
   appName?: string;
@@ -513,10 +521,11 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     businesses: cacheBusinesses,
     activeBusinessId: cacheActiveBusinessId,
     inventoryTransfers: cacheTransfers,
+    dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
     appName: 'Dasault 360',
-    appVersion: '2.1.3',
+    appVersion: '2.1.4',
   };
 }
 
@@ -875,6 +884,7 @@ export async function persistAllToDatabase(force: boolean = false, timeoutMs: nu
     await step('categories', () => dbSaveCategories([...cacheCategories]));
     await step('audit', () => dbSaveAuditLogs([...cacheAuditLogs]));
     await step('stock-movements', () => flushStockMovementsToDb());
+    await step('day-book', () => dbSaveDayBook(cacheActiveBusinessId, cacheDayBook));
     if (cachePrinterConfig) {
       await step('printer', () => dbSavePrinterConfig({ ...cachePrinterConfig as ThermalPrinterConfig }));
     }
@@ -1007,6 +1017,16 @@ export function adoptBackupPayload(parsed: any): { sales: number; users: number;
       for (const [key, value] of Object.entries(savedWorkspaces)) {
         if (typeof key === 'string' && typeof value === 'string' && !cacheWorkspaces[key]) {
           cacheWorkspaces[key] = value;
+        }
+      }
+    }
+    const savedDayBook = Array.isArray((payload as any).dayBook) ? (payload as any).dayBook : [];
+    if (savedDayBook.length > 0) {
+      const dayBookIds = new Set(cacheDayBook.map((e) => e.id));
+      for (const entry of savedDayBook as DayBookEntry[]) {
+        if (entry && entry.id && !dayBookIds.has(entry.id)) {
+          cacheDayBook.push(entry);
+          dayBookIds.add(entry.id);
         }
       }
     }
@@ -1546,6 +1566,7 @@ export async function initStorage(): Promise<void> {
         if (Array.isArray(fresh.users) && fresh.users.length > 0) cacheUsers = fresh.users;
         if (Array.isArray(fresh.categories) && fresh.categories.length > 0) cacheCategories = fresh.categories;
         if (fresh.printerConfig && !cachePrinterConfig) cachePrinterConfig = fresh.printerConfig;
+        if (Array.isArray(fresh.dayBook) && fresh.dayBook.length > 0) cacheDayBook = [...fresh.dayBook];
         debugLog('init: database empty — adopted the browser snapshot');
       } else if (dbHasBusinessData && fresh) {
         // Safe additive fallbacks only: a slice that is completely absent in
@@ -1558,6 +1579,9 @@ export async function initStorage(): Promise<void> {
           cacheCategories = fresh.categories;
         }
         if (!cachePrinterConfig && fresh.printerConfig) cachePrinterConfig = fresh.printerConfig;
+        if (cacheDayBook.length === 0 && Array.isArray(fresh.dayBook) && fresh.dayBook.length > 0) {
+          cacheDayBook = [...fresh.dayBook];
+        }
       }
 
       // Legacy per-table keys only fill a completely empty database.
@@ -1752,6 +1776,35 @@ export async function initStorage(): Promise<void> {
   // migration, so an upgrade adopts the fully restored shop data as
   // "Business 1" instead of starting from an empty state.
   await initBusinessLayer();
+
+  // v2.1.4 — the active business is known ONLY after the registry loads, so
+  // the notebook cannot be read during the table fan-out above. SQLite is the
+  // live copy for the open business; workspace snapshots cover the others.
+  if (isTauriRuntime()) {
+    try {
+      const savedBook = await dbLoadDayBook(cacheActiveBusinessId);
+      if (savedBook.length > 0) cacheDayBook = savedBook;
+      else if (cacheWorkspaces[cacheActiveBusinessId]) {
+        const ws = normalizePayload(JSON.parse(cacheWorkspaces[cacheActiveBusinessId]));
+        if (Array.isArray(ws.dayBook) && ws.dayBook.length > 0) cacheDayBook = [...ws.dayBook];
+      }
+    } catch (e) {
+      debugLog(`init: day-book load failed, keeping current cache — ${String(e)}`);
+    }
+  }
+
+  // One-time grant: staff accounts created before v2.1.4 predate the Day Book
+  // page. Admins can still untick it afterwards; this flag ensures we never
+  // re-add a permission an Admin deliberately removed.
+  const DAYBOOK_MIGRATION_KEY = 'dasault_360_daybook_capability_v1';
+  if (!lsGet<boolean>(DAYBOOK_MIGRATION_KEY, false)) {
+    cacheUsers = cacheUsers.map((u) => ({
+      ...u,
+      capabilities: Array.from(new Set([...(u.capabilities || []), 'daybook' as Capability])),
+    }));
+    try { lsSet(DAYBOOK_MIGRATION_KEY, true); } catch {}
+    saveUsers([...cacheUsers]);
+  }
 
   // v2.0.8 — guarantee the built-in GENERAL CUSTOMER exists (first in the
   // ledger, never deletable). Safe to run on every launch; no-op once present.
@@ -2051,6 +2104,214 @@ export const recordSaleWithStockUpdate = async (sale: SaleRecord, updatedProduct
   // Close the debounce window: the sale + stock change are on disk now.
   await flushIncremental();
   return true;
+};
+
+/** v2.1.4 — apply a daily pack as REAL records and reduce stock exactly once. */
+export interface DailyPackInput {
+  sales: SaleRecord[];
+  expenses: Expenditure[];
+  stockEffects: Array<{
+    barcode: string;
+    productId: string;
+    productName: string;
+    pieces: number;
+    rate: number;
+    receiptNo: string;
+    date: string;
+  }>;
+  dayBook: DayBookEntry[];
+  sourceBusiness: string;
+  recordedBy: string;
+  role: UserRole;
+}
+
+export interface DailyPackResult {
+  sales: number;
+  expenses: number;
+  dayBook: number;
+  stockAdjusted: number;
+  stockSkipped: number;
+}
+
+export const applyDailyPack = async (input: DailyPackInput): Promise<DailyPackResult> => {
+  const result: DailyPackResult = { sales: 0, expenses: 0, dayBook: 0, stockAdjusted: 0, stockSkipped: 0 };
+  // Daily packs are cumulative snapshots. Only receipts that are genuinely NEW
+  // on this machine may touch stock — otherwise yesterday's sales would be
+  // deducted again every time a fresh pack arrives.
+  const plannedReceipts = new Set(
+    input.sales.map((s) => String(s.receiptNo || '').trim().toLowerCase())
+  );
+  if (input.sales.length > 0) {
+    await applySalesImport(input.sales);
+    result.sales = input.sales.length;
+  }
+
+  // Stock effects are authoritative pieces sold. Match by product id first,
+  // then barcode, then exact name. Unknown products are skipped and reported.
+  const byId = new Map(cacheProducts.map((p) => [p.id, p]));
+  const byBarcode = new Map(cacheProducts.map((p) => [String(p.barcode || '').trim().toLowerCase(), p]));
+  const byName = new Map(cacheProducts.map((p) => [String(p.name || '').trim().toLowerCase(), p]));
+  let nextProducts = [...cacheProducts];
+  for (const effect of input.stockEffects) {
+    if (!plannedReceipts.has(String(effect.receiptNo || '').trim().toLowerCase())) continue;
+    const key = String(effect.barcode || '').trim().toLowerCase();
+    const name = String(effect.productName || '').trim().toLowerCase();
+    const found = byId.get(effect.productId) || byBarcode.get(key) || byName.get(name);
+    const pieces = Math.max(0, Math.trunc(Number(effect.pieces) || 0));
+    if (!found || pieces === 0) {
+      result.stockSkipped += 1;
+      continue;
+    }
+    const index = nextProducts.findIndex((p) => p.id === found.id);
+    if (index < 0) {
+      result.stockSkipped += 1;
+      continue;
+    }
+    nextProducts[index] = deductSoldStock(nextProducts[index], pieces);
+    result.stockAdjusted += 1;
+  }
+  if (result.stockAdjusted > 0) saveProducts(nextProducts);
+
+  const expenseIds = new Set(cacheExpenditures.map((e) => e.id));
+  const newExpenses = input.expenses.filter((e) => e && e.id && !expenseIds.has(e.id));
+  if (newExpenses.length > 0) {
+    saveExpenditures([...newExpenses, ...cacheExpenditures]);
+    result.expenses = newExpenses.length;
+  }
+
+  const dayIds = new Set(cacheDayBook.map((e) => e.id));
+  const newEntries = input.dayBook
+    .filter((e) => e && e.id && !dayIds.has(e.id))
+    .map((e) => ({ ...e, sourceBusiness: input.sourceBusiness }));
+  if (newEntries.length > 0) {
+    saveDayBook([...newEntries, ...cacheDayBook]);
+    result.dayBook = newEntries.length;
+  }
+
+  recordAuditLog(
+    input.recordedBy,
+    input.role,
+    'Imported Daily Pack',
+    `${input.sourceBusiness}: ${result.sales} sale(s), ${result.expenses} expense(s), ` +
+      `${result.dayBook} day book entry(ies), stock reduced on ${result.stockAdjusted} product(s). Reports refreshed.`
+  );
+  // Visible alert so the admin knows reports were refreshed by the import.
+  try {
+    window.dispatchEvent(
+      new CustomEvent('daily-pack-imported', { detail: result })
+    );
+  } catch {}
+  return result;
+};
+
+// ---- Day Book (v2.1.4) ----
+export const loadDayBook = (): DayBookEntry[] => cacheDayBook.map((e) => ({ ...e }));
+
+export const saveDayBook = (entries: DayBookEntry[]): void => {
+  cacheDayBook = entries.map((e) => ({ ...e }));
+  saveAutosaveSnapshot(true);
+  if (isTauriRuntime()) void dbSaveDayBook(cacheActiveBusinessId, cacheDayBook);
+};
+
+export const addDayBookEntry = (entry: DayBookEntry): void => {
+  saveDayBook([entry, ...cacheDayBook]);
+};
+
+export const updateDayBookEntry = (id: string, patch: Partial<DayBookEntry>): void => {
+  // The notebook is a written record: once approved it is immutable, and
+  // date/time are locked from the moment the line is first written.
+  const editable: Partial<DayBookEntry> = { ...patch };
+  delete editable.id;
+  delete editable.date;
+  delete editable.time;
+  delete editable.timestamp;
+  delete editable.status;
+  delete editable.approvedAt;
+  delete editable.approvedBy;
+  delete editable.linkedRecordId;
+  delete editable.sourceBusiness;
+  saveDayBook(
+    cacheDayBook.map((e) => (e.id === id && e.status === 'draft' ? { ...e, ...editable } : e))
+  );
+};
+
+export const deleteDayBookEntry = (id: string): void => {
+  saveDayBook(cacheDayBook.filter((e) => e.id !== id || e.status === 'approved'));
+};
+
+/** Turn an approved notebook draft into a REAL sale or expense. */
+export const approveDayBookEntry = async (
+  id: string,
+  user: string,
+  role: UserRole,
+  now = Date.now()
+): Promise<{ kind: 'sale' | 'expense'; recordId: string } | null> => {
+  const entry = cacheDayBook.find((e) => e.id === id);
+  if (!entry || entry.status === 'approved') return null;
+  const stamp = new Date(now);
+  // The record inherits the moment the line was WRITTEN, not the moment an
+  // Admin happened to approve it. Date and time never move after approval.
+  const date = String(entry.date || stamp.toISOString().slice(0, 10));
+  const time = String(entry.time || stamp.toTimeString().slice(0, 8));
+  const timestamp = Number(entry.timestamp) || now;
+  const markApproved = (linkedRecordId: string, extra: Partial<DayBookEntry> = {}) => {
+    saveDayBook(cacheDayBook.map((e) =>
+      e.id === id && e.status === 'draft'
+        ? { ...e, ...extra, status: 'approved', approvedAt: now, approvedBy: user, linkedRecordId }
+        : e
+    ));
+  };
+
+  if (entry.kind === 'expense') {
+    const record: Expenditure = {
+      id: `exp-daybook-${id}`,
+      description: entry.description || entry.note || 'Day Book expense',
+      category: entry.expenseCategory || 'Miscellaneous',
+      amount: Math.max(0, Number(entry.amount) || 0),
+      date,
+      createdBy: user,
+    };
+    saveExpenditures([record, ...cacheExpenditures]);
+    markApproved(record.id);
+    recordAuditLog(user, role, 'Day Book Entry Approved', `Expense ${record.description} — ${record.amount} approved from the Day Book.`);
+    return { kind: 'expense', recordId: record.id };
+  }
+
+  const name = String(entry.productName || entry.barcode || '').trim().toLowerCase();
+  const product = cacheProducts.find(
+    (p) => p.id === entry.productId || String(p.barcode || '').toLowerCase() === name || String(p.name || '').toLowerCase() === name
+  );
+  if (!product) throw new Error('Choose a product from the catalogue before approving this sale.');
+  const qty = Math.max(1, Math.trunc(Number(entry.quantity) || 1));
+  const rate = Math.max(0, Number(entry.rate ?? entry.amount / qty) || 0);
+  const method = entry.paymentMethod || 'Cash';
+  const gross = qty * rate;
+  const isCredit = String(method).toLowerCase() === 'credit';
+  const sale: SaleRecord = {
+    id: `sale-daybook-${id}`,
+    receiptNo: nextReceiptNo(),
+    items: [{ product, quantity: qty, priceType: 'retail', rate, amount: gross }],
+    subtotal: gross,
+    totalAmount: gross,
+    advancePayment: isCredit ? 0 : gross,
+    balanceDue: isCredit ? gross : 0,
+    paymentMethod: method as SaleRecord['paymentMethod'],
+    priceType: 'retail',
+    customerName: entry.customerName || undefined,
+    pointsEarned: 0,
+    cashier: user,
+    date,
+    time,
+    timestamp,
+  };
+  const updated = cacheProducts.map((p) =>
+    p.id === product.id ? deductSoldStock(p, qty) : p
+  );
+  saveProducts(updated);
+  saveSales([sale, ...cacheSales]);
+  markApproved(sale.id, { productId: product.id, barcode: product.barcode });
+  recordAuditLog(user, role, 'Day Book Entry Approved', `Sale ${sale.receiptNo} — ${qty} × ${product.name} approved from the Day Book.`);
+  return { kind: 'sale', recordId: sale.id };
 };
 
 // ---- Dataset import apply (atomic) ----
@@ -2726,6 +2987,7 @@ export const resetAllSystemData = async (): Promise<void> => {
   cacheExpenditures = [];
   cacheCategories = [...DEFAULT_CATEGORIES];
   cacheAuditLogs = [];
+  cacheDayBook = [];
   clearStockMovements();
   // v2.1.2 — a factory reset returns to one empty business. Saved datasets
   // for the other businesses and the transfer history are removed too.
@@ -2747,6 +3009,7 @@ export const resetAllSystemData = async (): Promise<void> => {
       await dbClearTable('stock_movements');
       await dbClearTable('business_workspaces');
       await dbClearTable('inventory_transfers');
+      await dbClearDayBook();
       await dbDeleteSetting(REGISTRY_DB_KEY);
       await dbDeleteSetting(ACTIVE_DB_KEY);
       await dbDeleteSetting(DATA_DB_KEY);
@@ -2792,6 +3055,7 @@ function emptyPayload(): BusinessPayload {
     expenditures: [],
     stockMovements: [],
     ledgerBaseline: null,
+    dayBook: [],
     updatedAt: Date.now(),
   };
 }
@@ -2808,6 +3072,7 @@ function normalizePayload(value: unknown): BusinessPayload {
   if (Array.isArray(raw.expenditures)) out.expenditures = raw.expenditures;
   if (Array.isArray(raw.stockMovements)) out.stockMovements = raw.stockMovements;
   if (raw.ledgerBaseline && typeof raw.ledgerBaseline.value === 'number') out.ledgerBaseline = raw.ledgerBaseline;
+  if (Array.isArray(raw.dayBook)) out.dayBook = raw.dayBook;
   if (typeof raw.updatedAt === 'number') out.updatedAt = raw.updatedAt;
   return out;
 }
@@ -2949,6 +3214,7 @@ export function captureActivePayload(): BusinessPayload {
     expenditures: [...cacheExpenditures],
     stockMovements: [...loadStockMovements()],
     ledgerBaseline: loadLedgerBaseline(),
+    dayBook: [...cacheDayBook],
     updatedAt: Date.now(),
   };
 }
@@ -2961,6 +3227,7 @@ function applyBusinessPayload(payload: BusinessPayload): void {
   cacheContracts = [...payload.contracts];
   cacheMicroPayments = [...payload.microPayments];
   cacheExpenditures = [...payload.expenditures];
+  cacheDayBook = Array.isArray(payload.dayBook) ? [...payload.dayBook] : [];
   replaceStockState(payload.stockMovements, payload.ledgerBaseline);
   ensureGeneralCustomer();
   ensureLedgerBaseline(cacheProducts);
@@ -3279,7 +3546,10 @@ export async function resetBusinessData(options: ResetOptions): Promise<void> {
       next.contracts = [];
       next.microPayments = [];
     }
-    if (full || options.categories.includes('expenses')) next.expenditures = [];
+    if (full || options.categories.includes('expenses')) {
+      next.expenditures = [];
+      next.dayBook = [];
+    }
     if (full || options.categories.includes('journal')) {
       next.stockMovements = [];
       next.ledgerBaseline = null;

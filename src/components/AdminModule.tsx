@@ -14,6 +14,11 @@ import {
 } from '../types';
 import { defaultCapabilitiesFor } from '../utils/permissions';
 import {
+  DailyPackPeriod,
+  DAILY_PACK_PERIODS,
+  dailyPackWindow,
+} from '../utils/reportPeriods';
+import {
   saveUsers,
   loadUsers,
   saveAuditLogs,
@@ -46,6 +51,9 @@ import {
   getActiveBusinessId,
   loadInventoryTransfers,
   exportBusinessWorkspaces,
+  loadDayBook,
+  saveDayBook,
+  applyDailyPack,
   resetAllSystemData,
   flushWrites,
   persistAllToDatabase,
@@ -207,6 +215,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     () => (EDITION.isOpenSource ? 'categories' : 'users')
   );
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => loadAuditLogs());
+  const [dailyPackPeriod, setDailyPackPeriod] = useState<DailyPackPeriod>('daily');
 
   // Security & recovery state (ADMIN only) — single question selected (1 of 5).
   // For legacy 1.3.7 vaults that stored all 5, we default to the first question on update.
@@ -353,6 +362,167 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     } catch (e) {
       console.error('Dataset export failed', e);
       showToast('Export failed. Please try again.', 'error');
+    }
+  };
+
+  const handleExportDailyPack = async () => {
+    try {
+      const ex = await import('../utils/exporters');
+      const business = businesses.find((b) => b.id === activeBusinessId);
+      const window = dailyPackWindow(dailyPackPeriod);
+      const fileName = ex.dailyPackFileName(business?.name || 'Business', new Date(), window.label);
+      const bytes = ex.buildDailyPackBytes(
+        {
+          products: loadProducts(),
+          sales: loadSales(),
+          customers: loadCustomers(),
+          expenditures: loadExpenditures(),
+          categories: loadCategories(),
+        },
+        loadDayBook(),
+        business?.name || 'Business',
+        activeBusinessId || '',
+        new Date(),
+        dailyPackPeriod
+      );
+      const path = await pickExportSavePath(fileName, 'xlsx', 'Save Daily Pack');
+      if (!path) {
+        if (isTauriRuntime()) return;
+        const url = URL.createObjectURL(new Blob([bytes as BlobPart]));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        await writeBinaryFile(path, bytes);
+      }
+      recordAuditLog(currentUser, currentUserRole, 'Exported Business Pack', `${window.label} (${window.from || 'beginning'} to ${window.to}) exported for ${business?.name || 'this business'} as ${fileName}.`);
+      showToast(`${window.label} pack saved: ${fileName}`, 'success');
+    } catch (e) {
+      console.error('Daily pack export failed', e);
+      showToast('Could not export the daily pack.', 'error');
+    }
+  };
+
+  const handleDailyPackPicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const ex = await import('../utils/exporters');
+      const sheets = ex.parseDailyPack(new Uint8Array(await file.arrayBuffer()));
+      const packBusiness = sheets.packInfo['Business'] || '';
+      const packId = sheets.packInfo['Pack ID'] || file.name;
+      const activeBusiness = businesses.find((b) => b.id === activeBusinessId);
+      const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+      // A pack is a snapshot, not a delta: it carries the shop's whole sales
+      // history. Remember its id so an accidental second pick is harmless.
+      const historyKey = 'dasault_360_daily_pack_history_v1';
+      let history: Record<string, string> = {};
+      try { history = JSON.parse(localStorage.getItem(historyKey) || '{}') as Record<string, string>; } catch {}
+      if (history[packId]) {
+        showToast('This daily pack was already imported. Ask the shop for a new export if you expect newer sales.', 'error');
+        return;
+      }
+      // Import into the business the pack was exported from.
+      if (packBusiness && activeBusiness && plain(packBusiness) !== plain(activeBusiness.name)) {
+        const proceed = typeof window.confirm === 'function'
+          ? window.confirm(
+              `This daily pack was exported from "${packBusiness}", but the open business is "${activeBusiness.name}". ` +
+              `Import it into "${activeBusiness.name}" anyway?`
+            )
+          : true;
+        if (!proceed) return;
+      }
+
+      const salesPlan = ex.planSalesImport(ex.normalizeImportTable(sheets.sales), loadSales(), file.name);
+      const expenseTable = ex.normalizeImportTable(sheets.expenses);
+      // Headers from the workbook are Title Case. Match them case-insensitively
+      // so Description/Category/Amount/Date are actually found.
+      const expHeaders = expenseTable.headers.map((h) => String(h).toLowerCase().trim());
+      const expCol = (...aliases: string[]) => {
+        for (const alias of aliases) {
+          const i = expHeaders.findIndex((h) => h.replace(/[^a-z0-9]+/g, ' ').trim() === alias);
+          if (i >= 0) return i;
+        }
+        return -1;
+      };
+      const expIdx = {
+        desc: expCol('description'),
+        cat: expCol('category', 'expense category'),
+        amount: expCol('amount'),
+        date: expCol('date'),
+      };
+      const expenses: any[] = expenseTable.rows.map((row, i) => ({
+        // Stable id: a re-exported pack never doubles an expense.
+        id: `exp-pack-${packId}-${i}`,
+        description: String(row[expIdx.desc] || 'Imported expense'),
+        category: (String(row[expIdx.cat] || 'Miscellaneous') || 'Miscellaneous') as any,
+        amount: Math.max(0, Number(String(row[expIdx.amount] || '').replace(/[^0-9.-]/g, '')) || 0),
+        date: String(row[expIdx.date] || new Date().toISOString().slice(0, 10)),
+        createdBy: currentUser,
+      })).filter((x) => x.amount > 0);
+
+      const effects = sheets.stockEffects.slice(1).map((row) => ({
+        receiptNo: String(row[0] || ''),
+        date: String(row[1] || ''),
+        time: String(row[2] || ''),
+        barcode: String(row[3] || ''),
+        productId: String(row[4] || ''),
+        productName: String(row[5] || ''),
+        pieces: Number(row[6]) || 0,
+        rate: Number(row[7]) || 0,
+      })).filter((x) => x.pieces > 0);
+
+      const dbHeaders = sheets.dayBook[0] || [];
+      const col = (name: string) => dbHeaders.findIndex((h) => h.toLowerCase() === name.toLowerCase());
+      const dayBook = sheets.dayBook.slice(1).filter((r) => r.length > 0).map((row, i) => ({
+        id: String(row[col('ID')] || `pack-day-${Date.now()}-${i}`),
+        kind: (String(row[col('Kind')] || 'sale') === 'expense' ? 'expense' : 'sale') as 'sale' | 'expense',
+        status: (String(row[col('Status')] || 'draft') === 'approved' ? 'approved' : 'draft') as 'draft' | 'approved',
+        date: String(row[col('Date')] || ''),
+        time: String(row[col('Time')] || ''),
+        timestamp: Date.now(),
+        productName: String(row[col('Product')] || '') || undefined,
+        barcode: String(row[col('Barcode')] || '') || undefined,
+        quantity: Number(row[col('Qty')]) || undefined,
+        rate: Number(row[col('Rate')]) || undefined,
+        amount: Number(row[col('Amount')]) || 0,
+        paymentMethod: String(row[col('Payment Method')] || '') as any || undefined,
+        customerName: String(row[col('Customer')] || '') || undefined,
+        expenseCategory: String(row[col('Expense Category')] || '') as any || undefined,
+        description: String(row[col('Description')] || '') || undefined,
+        note: String(row[col('Note')] || '') || undefined,
+        approvedBy: String(row[col('Approved By')] || '') || undefined,
+        linkedRecordId: String(row[col('Linked Record')] || '') || undefined,
+        sourceBusiness: packBusiness || file.name,
+      }));
+
+      const result = await applyDailyPack({
+        sales: salesPlan.sales,
+        expenses,
+        stockEffects: effects,
+        dayBook,
+        sourceBusiness: packBusiness || file.name,
+        recordedBy: currentUser,
+        role: currentUserRole,
+      });
+      try {
+        history[packId] = new Date().toISOString();
+        localStorage.setItem(historyKey, JSON.stringify(history));
+      } catch {}
+      onDataReset();
+      showToast(
+        `${sheets.packInfo['Period'] || 'Business'} pack imported — ${result.sales} sale(s), ${result.expenses} expense(s), ${result.dayBook} notebook line(s), stock reduced on ${result.stockAdjusted} product(s)` +
+          (result.stockSkipped > 0 ? ` (${result.stockSkipped} line(s) had no matching product)` : '') +
+          '. Reports updated.',
+        'success'
+      );
+    } catch (e) {
+      console.error('Daily pack import failed', e);
+      showToast('Could not import that daily pack.', 'error');
     }
   };
 
@@ -996,6 +1166,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
         businesses: loadBusinesses(),
         activeBusinessId: getActiveBusinessId(),
         workspaces: exportBusinessWorkspaces(),
+        dayBook: loadDayBook(),
         inventoryTransfers: loadInventoryTransfers(),
         currency: getCurrencyCode(),
       };
@@ -2024,6 +2195,50 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 Merges missing old receipts from a backup JSON in your BACKUP folder — never overwrites or duplicates existing records.
               </p>
+            </div>
+          </div>
+
+          {/* v2.1.4 — one business, one day, one file. */}
+          <div className="bg-[#161b22] border border-[#30363d] p-6 rounded-2xl shadow-xl space-y-3">
+            <div className="flex items-center gap-3 border-b border-[#30363d] pb-4">
+              <div className="p-3 bg-teal-950 border border-teal-800 text-teal-300 rounded-xl">
+                <Upload className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-white">Business Pack — Offline Sync</h3>
+                <p className="text-xs text-slate-400">
+                  Export one Excel file named after this business, the chosen period and the exact date/time. Send it by WhatsApp or email.
+                  Import a pack here to add real sales and expenses, reduce stock, and refresh every report.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-end">
+              <label className="block">
+                <span className="block text-[11px] font-bold text-slate-400 mb-1">Period to export</span>
+                <select
+                  value={dailyPackPeriod}
+                  onChange={(e) => setDailyPackPeriod(e.target.value as DailyPackPeriod)}
+                  className="w-full rounded-xl bg-[#0d1117] border border-[#30363d] px-3 py-2.5 text-xs font-bold text-white"
+                >
+                  {DAILY_PACK_PERIODS.map((p) => (
+                    <option key={p.id} value={p.id}>{p.label}</option>
+                  ))}
+                </select>
+                <span className="block text-[10px] text-slate-500 mt-1">
+                  {(() => { const w = dailyPackWindow(dailyPackPeriod); return `${w.from || 'Beginning'} → ${w.to}`; })()}
+                </span>
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleExportDailyPack()}
+                className="py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" /> Export Pack
+              </button>
+              <label className="py-2.5 bg-cyan-700 hover:bg-cyan-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer flex items-center justify-center gap-2 lg:col-span-2">
+                <Upload className="w-4 h-4" /> Import Pack
+                <input type="file" accept=".xlsx" onChange={handleDailyPackPicked} className="hidden" />
+              </label>
             </div>
           </div>
 

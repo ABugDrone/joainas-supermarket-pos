@@ -11,6 +11,7 @@ import {
 } from '../../types';
 import { buildSaleDisplay } from '../saleLines';
 import { saleFinancials } from '../discounts';
+import { DailyPackPeriod, dailyPackWindow, inPeriod } from '../reportPeriods';
 
 // ============================================================
 // DATASET TABLES
@@ -301,6 +302,172 @@ export function toXlsxBytes(table: DataTable): Uint8Array {
   XLSX.utils.book_append_sheet(book, sheet, table.title.slice(0, 31));
   const out = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
   return new Uint8Array(out as ArrayBuffer);
+}
+
+/**
+ * v2.1.4 — one file per business per day. The parent machine imports this
+ * pack into the matching business. Every sheet uses plain tabular data so
+ * it stays readable in Excel and survives email/WhatsApp transfer.
+ *
+ * Sales are written FLAT (one row per line, every row repeating the receipt
+ * number and the totals). The human-facing sales export splits carton and
+ * loose-piece lines and only stamps the receipt on the first line, which
+ * makes it impossible for an importer to rebuild the whole bill.
+ */
+export function dailyPackReceiptTag(businessName: string, businessId = ''): string {
+  const name = String(businessName || 'BUSINESS')
+    .replace(/[^A-Za-z0-9]+/g, '')
+    .toUpperCase()
+    .slice(0, 8) || 'BUSINESS';
+  // Each shop starts its own receipt sequence at 1. Without a per-business
+  // tag, Shop B's RCP-0001 would be mistaken for Shop A's and silently
+  // dropped when both packs reach the parent machine.
+  const id = String(businessId || '')
+    .replace(/[^A-Za-z0-9]+/g, '')
+    .toUpperCase()
+    .slice(-4);
+  return id ? `${name}${id}` : name;
+}
+
+export function buildDailyPackBytes(
+  payload: ExportPayload,
+  dayBook: any[],
+  businessName: string,
+  businessId = '',
+  now = new Date(),
+  period: DailyPackPeriod = 'all'
+): Uint8Array {
+  const book = XLSX.utils.book_new();
+  const add = (title: string, columns: string[], rows: any[][]) => {
+    const sheet = XLSX.utils.aoa_to_sheet([columns, ...rows]);
+    XLSX.utils.book_append_sheet(book, sheet, title.slice(0, 31));
+  };
+  const tag = dailyPackReceiptTag(businessName, businessId);
+  const packReceipt = (r: unknown) => `${tag}/${String(r || '').trim()}`;
+  const packId = `${tag}-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
+  const window = dailyPackWindow(period, now);
+  const salesInWindow = payload.sales.filter((s) => inPeriod(s.date, window));
+  const expensesInWindow = payload.expenditures.filter((e) => inPeriod(e.date, window));
+  const bookInWindow = (dayBook || []).filter((e) => inPeriod(e.date, window));
+
+  add(
+    'Pack Info',
+    ['Field', 'Value'],
+    [
+      ['Business', businessName],
+      ['Business ID', businessId],
+      ['Pack ID', packId],
+      ['Exported At', now.toISOString()],
+      ['Period', window.label],
+      ['From', window.from || 'Beginning'],
+      ['To', window.to],
+      ['Receipt Prefix', `${tag}/`],
+      ['Format', 'DIRMS Daily Pack v1'],
+    ]
+  );
+
+  // Flat sales rows: the importer groups by receipt no and keeps EVERY line.
+  add(
+    'Sales Records',
+    ['Receipt No', 'Date', 'Time', 'Cashier', 'Customer', 'Product', 'Qty', 'Rate', 'Amount', 'Subtotal', 'Total', 'Paid', 'Balance', 'Payment Method', 'Business'],
+    salesInWindow.flatMap((s) => {
+      const common = [
+        packReceipt(s.receiptNo), s.date, s.time,
+        s.cashier || '', s.customerName || 'GENERAL CUSTOMER',
+      ];
+      const tail = [
+        money(s.subtotal), money(s.totalAmount), money(s.advancePayment), money(s.balanceDue),
+        s.paymentMethod || 'Cash', businessName,
+      ];
+      const items = Array.isArray(s.items) ? s.items : [];
+      if (items.length === 0) {
+        return [[...common, '', 0, 0, 0, ...tail]];
+      }
+      return items.map((it) => [
+        ...common,
+        it.product?.name || '',
+        Number(it.quantity) || 0, // total PIECES for carton/pack lines
+        money(it.rate),
+        money(it.amount),
+        ...tail,
+      ]);
+    })
+  );
+
+  const expenses = buildDataTable('expenditures', { ...payload, expenditures: expensesInWindow });
+  add('Expenses', expenses.columns, expenses.rows);
+
+  // Authoritative stock effect: `Quantity` on a sale line is already in
+  // pieces (cartons are converted at checkout), so the parent can deduct
+  // exactly what left the shelf.
+  add(
+    'Stock Effects',
+    ['Receipt No', 'Date', 'Time', 'Barcode', 'Product ID', 'Product', 'Pieces Sold', 'Rate'],
+    salesInWindow.flatMap((s) =>
+      (Array.isArray(s.items) ? s.items : []).map((it) => [
+        packReceipt(s.receiptNo), s.date, s.time,
+        it.product?.barcode || '', it.product?.id || '', it.product?.name || '',
+        Number(it.quantity) || 0, Number(it.rate) || 0,
+      ])
+    )
+  );
+
+  add(
+    'Day Book',
+    ['ID', 'Kind', 'Status', 'Date', 'Time', 'Product', 'Barcode', 'Qty', 'Rate', 'Amount', 'Payment Method', 'Customer', 'Expense Category', 'Description', 'Note', 'Approved By', 'Linked Record'],
+    bookInWindow.map((e) => [
+      e.id, e.kind, e.status, e.date, e.time,
+      e.productName || '', e.barcode || '', e.quantity ?? '', e.rate ?? '', e.amount ?? '',
+      e.paymentMethod || '', e.customerName || '', e.expenseCategory || '',
+      e.description || '', e.note || '', e.approvedBy || '', e.linkedRecordId || '',
+    ])
+  );
+
+  return new Uint8Array(XLSX.write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+}
+
+export function dailyPackFileName(businessName: string, now = new Date(), periodLabel = ''): string {
+  const safe = String(businessName || 'Business')
+    .replace(/[^\w\- ]+/g, '')
+    .trim()
+    .replace(/\s+/g, '_') || 'Business';
+  const period = String(periodLabel || '')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const time = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+  return `${safe}${period ? `_${period}` : ''}_${date}_${time}.xlsx`;
+}
+
+export interface DailyPackSheets {
+  packInfo: Record<string, string>;
+  sales: string[][];
+  expenses: string[][];
+  stockEffects: string[][];
+  dayBook: string[][];
+}
+
+export function parseDailyPack(bytes: Uint8Array): DailyPackSheets {
+  const book = XLSX.read(bytes, { type: 'array' });
+  const sheetRows = (name: string): string[][] => {
+    const sheet = book.Sheets[name];
+    if (!sheet) return [];
+    const aoa = XLSX.utils.sheet_to_json<Array<string | number | null>>(sheet, {
+      header: 1, raw: false, defval: '',
+    });
+    return aoa.map((r) => (Array.isArray(r) ? r.map((c) => (c == null ? '' : String(c))) : []));
+  };
+  const packInfo: Record<string, string> = {};
+  for (const row of sheetRows('Pack Info').slice(1)) {
+    if (row[0]) packInfo[String(row[0]).trim()] = String(row[1] ?? '').trim();
+  }
+  return {
+    packInfo,
+    sales: sheetRows('Sales Records'),
+    expenses: sheetRows('Expenses'),
+    stockEffects: sheetRows('Stock Effects'),
+    dayBook: sheetRows('Day Book'),
+  };
 }
 
 export function parseXlsxBytes(bytes: Uint8Array): string[][] {

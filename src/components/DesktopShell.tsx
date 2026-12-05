@@ -22,6 +22,9 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Building2,
+  NotebookPen,
+  CheckCircle2,
+  X,
   ChevronDown,
   Plus,
 } from 'lucide-react';
@@ -58,6 +61,7 @@ export type ShellTab =
   | 'expenses'
   | 'financials'
   | 'printer'
+  | 'daybook'
   | 'analytics'
   | 'admin';
 
@@ -101,6 +105,7 @@ const NAV_CAPABILITY: Record<TabId, Capability> = {
   expenses: 'expenses',
   financials: 'view_reports',
   printer: 'printer_settings',
+  daybook: 'daybook',
   analytics: 'admin',
   admin: 'admin',
 };
@@ -121,6 +126,7 @@ const NAV_ITEMS: {
   { id: 'expenses', icon: DollarSign, label: 'Expenses', shortcut: 'F7', activeColor: 'bg-rose-600 text-white' },
   { id: 'financials', icon: FileSpreadsheet, label: 'Reports', shortcut: 'F8', activeColor: 'bg-violet-600 text-white' },
   { id: 'printer', icon: Printer, label: 'Hardware Config', shortcut: 'F9', activeColor: 'bg-indigo-600 text-white' },
+  { id: 'daybook', icon: NotebookPen, label: 'Day Book', shortcut: 'F10', activeColor: 'bg-teal-600 text-white' },
   { id: 'analytics', icon: BarChart3, label: 'Analytics', shortcut: 'F11', activeColor: 'bg-fuchsia-600 text-white' },
   { id: 'admin', icon: ShieldCheck, label: 'Admin', shortcut: 'F12', activeColor: 'bg-slate-700 text-white' },
 ];
@@ -157,6 +163,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   const [isStockAlertOpen, setIsStockAlertOpen] = React.useState(false);
   const [isBusinessMenuOpen, setIsBusinessMenuOpen] = React.useState(false);
   const [lockedFeature, setLockedFeature] = React.useState('');
+  const [importAlert, setImportAlert] = React.useState<{ sales: number; expenses: number; stockAdjusted: number; stockSkipped?: number } | null>(null);
   const lastStockAlertAtRef = React.useRef<number>(0);
 
   // Theme & Display State
@@ -243,6 +250,17 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   }, [lowStockProducts.length, showToast]);
 
   // Capability-based filtering: admin sees all; everyone else only the
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent).detail as
+        | { sales: number; expenses: number; stockAdjusted: number; stockSkipped?: number }
+        | undefined;
+      setImportAlert(detail || { sales: 0, expenses: 0, stockAdjusted: 0 });
+    };
+    window.addEventListener('daily-pack-imported', handler);
+    return () => window.removeEventListener('daily-pack-imported', handler);
+  }, []);
+
   // modules their granted capabilities allow. Also treat System Admin role
   // as admin even if capabilities array was stale/empty (fixes blank panel
   // list after session heal).
@@ -320,13 +338,13 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
     };
   }, []);
 
-  // Keyboard shortcut listener (F1-F9, F11-F12) — only for visible modules.
+  // Keyboard shortcut listener (F1-F12) — only for visible modules.
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const keyMap: Record<string, TabId> = {
         F1: 'dashboard', F2: 'pos', F3: 'inventory', F4: 'transfer',
         F5: 'sales', F6: 'customers', F7: 'expenses', F8: 'financials', F9: 'printer',
-        F11: 'analytics', F12: 'admin',
+        F10: 'daybook', F11: 'analytics', F12: 'admin',
       };
       const target = keyMap[e.key];
       if (!target) return;
@@ -741,6 +759,19 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto bg-[var(--bg-app)] p-4 lg:p-6">
+          {importAlert && (
+            <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex-1 text-sm text-[var(--text-primary)]">
+                <strong>Business pack imported — reports updated.</strong>{' '}
+                {importAlert.sales} sale(s), {importAlert.expenses} expense(s), stock reduced on{' '}
+                {importAlert.stockAdjusted} product(s)
+                {importAlert.stockSkipped ? ` (${importAlert.stockSkipped} line(s) had no matching product)` : ''}.
+                Sales Journal, Financial Records and Analytics now include the imported records.
+              </div>
+              <button onClick={() => setImportAlert(null)} className="text-[var(--text-muted)]"><X className="w-4 h-4" /></button>
+            </div>
+          )}
           {children}
         </main>
 

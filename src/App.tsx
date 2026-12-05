@@ -71,6 +71,7 @@ import {
 import { ToastProvider, useToast } from './components/Toast';
 import { FirstTimeAdminSetup } from './components/FirstTimeAdminSetup';
 import { DesktopShell, ShellTab } from './components/DesktopShell';
+import { DayBook } from './components/DayBook';
 import { POSModule } from './components/POSModule';
 import { InventoryModule } from './components/InventoryModule';
 import { CustomerModule } from './components/CustomerModule';
@@ -126,7 +127,7 @@ const OPEN_SOURCE_USER: User = {
   username: 'admin',
   password: '',
   role: 'System Admin',
-  capabilities: ['sell', 'inventory', 'transfers', 'view_sales', 'customers', 'expenses', 'view_reports', 'printer_settings', 'receipts', 'themes', 'admin'],
+  capabilities: ['sell', 'inventory', 'transfers', 'daybook', 'view_sales', 'customers', 'expenses', 'view_reports', 'printer_settings', 'receipts', 'themes', 'admin'],
   status: 'active',
   createdAt: '2026-01-01',
 };
@@ -141,6 +142,7 @@ const TAB_CAPABILITY: Record<ShellTab, Capability> = {
   expenses: 'expenses',
   financials: 'view_reports',
   printer: 'printer_settings',
+  daybook: 'daybook',
   analytics: 'admin',
   admin: 'admin',
 };
@@ -1084,6 +1086,21 @@ function MainAppContent() {
             onUpdateProducts={handleUpdateProducts}
           />
         </div>
+      )}
+
+      {activeTab === 'daybook' && can(currentUser, 'daybook') && (
+        <DayBook
+          products={products}
+          currentUser={currentUser.username}
+          currentUserRole={currentUser.role}
+          capabilities={currentUser.capabilities || []}
+          onDataReset={() => {
+            setProducts(loadProducts());
+            setSales(loadSales());
+            setExpenditures(loadExpenditures());
+            setBusinessSummaries(getBusinessSummaries());
+          }}
+        />
       )}
 
       {activeTab === 'analytics' && can(currentUser, 'admin') && (

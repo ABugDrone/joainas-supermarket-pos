@@ -20,10 +20,10 @@ const NEW_ADDRESS =
   '';
 const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.1.3 full build`, () => {
-  test('release is 2.1.3 everywhere', () => {
-    expect(EDITION.version).toBe('2.1.3');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.1.3');
+describe(`${NEW_NAME} 2.1.4 full build`, () => {
+  test('release is 2.1.4 everywhere', () => {
+    expect(EDITION.version).toBe('2.1.4');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.1.4');
     expect(DEVELOPER_INFO.appVersion).toContain('Full Build');
   });
 

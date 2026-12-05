@@ -1,6 +1,25 @@
 # Dasault 360 POS System — Changelog
 
 
+## Version 2.1.4 — Dasault 360 Full Build (2026-12-05)
+
+### Offline daily business packs
+- Each shop can export one Excel **Business Pack** bearing the business name, the chosen period and an exact date/time stamp, then send it by WhatsApp or email. Nothing in this flow needs an internet connection.
+- The period selector offers **Daily (today), Weekly (last 7 days), Monthly (this month), Quarterly (this quarter), Yearly (this year)** and **All records**. Sales, expenses, stock effects and notebook lines are all limited to the chosen span; the span is written into the workbook.
+- The pack contains flat sales lines (every receipt repeated on each line, with full bill totals), expenses, exact pieces sold for stock deduction, and the shop's Day Book.
+- Importing a pack writes **real sales and real expenses**, reduces stock by the exact pieces sold, and immediately refreshes Sales Journal, Financial Records, Dashboard and Analytics. A visible banner reports what changed.
+- Receipts are tagged with the exporting business, so two shops that both start at receipt 0001 never collide at head office. Cumulative packs and repeated imports no longer deduct the same sale twice.
+- Expenses and notebook lines use stable identities; importing the same pack again adds nothing. The active business is checked against the pack before importing.
+
+### Day Book (F10)
+- Notebook-style page with tappable lines and an **Add Entry** form. Staff record sales or expenses with goods, quantity, price, payment method, customer and expense type.
+- Date and time are written once and stay locked. Draft details can be edited or deleted; only an Admin can approve a draft into a real sale or expense.
+- Approved lines are immutable and link to the record they created. The Day Book travels inside its business workspace and inside the daily pack.
+
+### Data and version
+- The notebook uses an additive table and additive backup fields; existing shop data, accounts and identifiers are preserved on upgrade. Existing staff accounts receive Day Book access once, after which an Admin may remove it.
+- All UI labels, backup metadata, installer details and documentation now read **v2.1.4**.
+
 ## Version 2.1.3 — Dasault 360 Full Build (2026-12-04)
 
 ### 📐 Correct carton and pack stock valuation
