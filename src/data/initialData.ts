@@ -288,18 +288,18 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // v2.1.2 full custom build: Dasault 360 business
+  // v2.1.2 full custom build: EmmyLinks95 Global Tech Store business
   // defaults, still fully editable in Hardware Config -> Receipt Printer.
   // Receipts and statements render these values, not a fixed nickname.
-  storeName: 'Dasault 360',
+  storeName: 'EmmyLinks95 Global Tech Store',
   tagline: 'Inventory Management System',
-  address: '',
-  phone: '',
-  receiptHeaderNote: 'WELCOME TO Dasault 360',
+  address: 'Block A, Shop No. 7(Near Jaiz Bank mini Gate Area), Palluja Market, Jimeta Yola, Adamawa State.',
+  phone: '09065212070',
+  receiptHeaderNote: 'WELCOME TO EmmyLinks95 Global Tech Store',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'Dasault 360',
+  businessName: 'EmmyLinks95 Global Tech Store',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.1.4 Dasault 360 Full Build',
+  appVersion: 'v2.1.4 EmmyLinks95 Global Tech Store Full Build',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

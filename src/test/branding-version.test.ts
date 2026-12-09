@@ -15,10 +15,10 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'Dasault 360';
+const NEW_NAME = 'EmmyLinks95 Global Tech Store';
 const NEW_ADDRESS =
-  '';
-const NEW_PHONE = '';
+  'Block A, Shop No. 7(Near Jaiz Bank mini Gate Area), Palluja Market, Jimeta Yola, Adamawa State.';
+const NEW_PHONE = '09065212070';
 
 describe(`${NEW_NAME} 2.1.4 full build`, () => {
   test('release is 2.1.4 everywhere', () => {
@@ -48,6 +48,7 @@ describe(`${NEW_NAME} 2.1.4 full build`, () => {
     expect(uiText).not.toContain('Alhaji Rabiu Global Entreprises');
     expect(uiText).not.toContain('FKA Rabiu Entreprises');
     expect(uiText).not.toContain('Rabiu Entreprises');
+    expect(uiText).not.toContain('Dasault 360');
   });
 
   test('everything is unlocked with no license activation', () => {
@@ -115,7 +116,7 @@ describe(`${NEW_NAME} 2.1.4 full build`, () => {
       resolve(process.cwd(), 'src/utils/exporters/index.ts'),
       'utf8'
     );
-    expect(exporter).toContain('dasault_360_');
+    expect(exporter).toContain('emmylinks95_global_tech_store_');
   });
 
   test('Reports uses the Sales Journal name and F1 opens the Dashboard', () => {

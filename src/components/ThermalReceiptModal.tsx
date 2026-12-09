@@ -12,7 +12,7 @@ import { isTauriRuntime } from '../utils/db';
 import { BRANDED_NAME_LINE, BRAND_EXPANSION } from '../config/edition';
 import { useToast } from './Toast';
 
-/** v2.1.0 — the header comes from Hardware Config, with Dasault 360 defaults.
+/** v2.1.0 — the header comes from Hardware Config, with EmmyLinks95 Global Tech Store defaults.
  * The DIRMS logo is only the fallback when no custom logo is uploaded. */
 const RECEIPT_BRAND_ICON = '/receipt-icon.png';
 
@@ -112,7 +112,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
   };
 
   // v2.1.0 — fully customizable receipt details. Business Name (then Store
-  // Name) wins; Dasault 360 is only the default.
+  // Name) wins; EmmyLinks95 Global Tech Store is only the default.
   const headerName =
     (config.businessName || '').trim() ||
     (config.storeName || '').trim() ||

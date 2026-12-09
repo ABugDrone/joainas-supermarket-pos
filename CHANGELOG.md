@@ -1,5 +1,13 @@
-# Dasault 360 POS System — Changelog
+# EmmyLinks95 Global Tech Store POS System — Changelog
 
+
+## Version 2.1.4 — EmmyLinks95 Global Tech Store Full Build (2026-12-09)
+
+### Custom edition
+- Custom full build for **EmmyLinks95 Global Tech Store**, based on the v2.1.4 full build. App name, window title, receipts, financial statements, Sales Journal, backups, exports and installer are all rebranded.
+- Receipt defaults now carry the shop address **Block A, Shop No. 7(Near Jaiz Bank mini Gate Area), Palluja Market, Jimeta Yola, Adamawa State.** and phone **09065212070**. Both remain editable in Hardware Config.
+- Logo and all application icons were regenerated from `assets/EmmyLinks95 Global Tech Store.png`.
+- Upgrading from the previous build preserves stocks, sales, customers, accounts and audit history; only untouched stock branding defaults are updated.
 
 ## Version 2.1.4 — Dasault 360 Full Build (2026-12-05)
 

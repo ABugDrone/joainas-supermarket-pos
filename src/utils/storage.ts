@@ -524,7 +524,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
-    appName: 'Dasault 360',
+    appName: 'EmmyLinks95 Global Tech Store',
     appVersion: '2.1.4',
   };
 }
@@ -2490,12 +2490,13 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.2 Dasault 360 upgrade: existing Rabiu / Joainas /
-// DIRMS Storebox installs still hold untouched old-brand defaults in SQLite
-// or localStorage. Rewrite ONLY known stock defaults — a business name,
+// v2.1.4 EmmyLinks95 Global Tech Store upgrade: existing Dasault 360 / Rabiu /
+// Joainas / DIRMS Storebox installs still hold untouched old-brand defaults in
+// SQLite or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
 // customer, sale, user and audit rows are not touched by this migration.
 const LEGACY_BRAND_DEFAULTS = [
+  'Dasault 360',
   'Alhaji Rabiu Global Entreprises',
   'Rabiu Entreprises',
   'Joainas Mart',
@@ -2518,6 +2519,7 @@ const LEGACY_TAGLINE_DEFAULTS = [
   'Inventory Management System',
 ];
 const LEGACY_HEADER_NOTE_DEFAULTS = [
+  'WELCOME TO Dasault 360',
   'WELCOME TO Alhaji Rabiu Global Entreprises',
   'WELCOME TO Rabiu Entreprises',
   'WELCOME TO Joainas Mart',
