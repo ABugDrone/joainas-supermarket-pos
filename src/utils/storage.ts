@@ -524,7 +524,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
-    appName: 'EmmyLinks95 Global Tech Store',
+    appName: 'NerryLinks Global Service Store',
     appVersion: '2.1.4',
   };
 }
@@ -2490,12 +2490,13 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.4 EmmyLinks95 Global Tech Store upgrade: existing Dasault 360 / Rabiu /
-// Joainas / DIRMS Storebox installs still hold untouched old-brand defaults in
+// v2.1.4 NerryLinks Global Service Store upgrade: existing EmmyLinks95 /
+// Dasault 360 / Rabiu / Joainas / DIRMS Storebox installs still hold untouched defaults in
 // SQLite or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
 // customer, sale, user and audit rows are not touched by this migration.
 const LEGACY_BRAND_DEFAULTS = [
+  'EmmyLinks95 Global Tech Store',
   'Dasault 360',
   'Alhaji Rabiu Global Entreprises',
   'Rabiu Entreprises',
@@ -2507,18 +2508,20 @@ const LEGACY_BRAND_DEFAULTS = [
   'DIRMS Storebox',
 ];
 const LEGACY_ADDRESS_DEFAULTS = [
+  'Block A, Shop No. 7(Near Jaiz Bank mini Gate Area), Palluja Market, Jimeta Yola, Adamawa State.',
   'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.',
   'Rabiu Entreprises.',
   'Rabiu Entreprises',
   'Joainas Mart.',
   'DIRMS Storebox.',
 ];
-const LEGACY_PHONE_DEFAULTS = ['', '+2348030732220', '+2347035716349', '2347035716349'];
+const LEGACY_PHONE_DEFAULTS = ['', '09065212070', '+2348030732220', '+2347035716349', '2347035716349'];
 const LEGACY_TAGLINE_DEFAULTS = [
   'DroneBug Inventory & Records Management System',
   'Inventory Management System',
 ];
 const LEGACY_HEADER_NOTE_DEFAULTS = [
+  'WELCOME TO EmmyLinks95 Global Tech Store',
   'WELCOME TO Dasault 360',
   'WELCOME TO Alhaji Rabiu Global Entreprises',
   'WELCOME TO Rabiu Entreprises',

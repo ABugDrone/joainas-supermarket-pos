@@ -1,7 +1,7 @@
 [package]
 name = "senior-citizen-accessories-pos"
 version = "2.1.4"
-description = "EmmyLinks95 Global Tech Store Inventory Management System"
+description = "NerryLinks Global Service Store Inventory Management System"
 authors = ["Dronebug Technologies & Services"]
 edition = "2021"
 rust-version = "1.77"

@@ -492,7 +492,7 @@ export function toPdfBytes(table: DataTable, subtitle?: string): Uint8Array {
   const pageWidth = doc.internal.pageSize.getWidth();
 
   doc.setFontSize(14);
-  doc.text(`EmmyLinks95 Global Tech Store — ${table.title}`, 40, 40);
+  doc.text(`NerryLinks Global Service Store — ${table.title}`, 40, 40);
   doc.setFontSize(9);
   doc.setTextColor(90);
   doc.text(
@@ -528,7 +528,7 @@ export function toPdfBytes(table: DataTable, subtitle?: string): Uint8Array {
 export function exportFileName(id: DatasetId, format: ExportFormat): string {
   const date = new Date().toISOString().split('T')[0];
   const slug = id === 'products' ? 'inventory' : id === 'sales' ? 'sales_records' : id;
-  return `emmylinks95_global_tech_store_${slug}_${date}.${format}`;
+  return `nerrylinks_global_service_store_${slug}_${date}.${format}`;
 }
 
 export function buildExportBytes(

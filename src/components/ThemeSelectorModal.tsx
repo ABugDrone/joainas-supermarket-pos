@@ -140,7 +140,7 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
                 {EDITION.isOpenSource ? (
                   <>
                     <span className="font-bold text-emerald-300">Free / Open Source: </span>
-                    EmmyLinks95 White (light) and AMOLED Black (dark) are included. {UPGRADE_MESSAGE}{' '}
+                    NerryLinks White (light) and AMOLED Black (dark) are included. {UPGRADE_MESSAGE}{' '}
                     <span className="font-black text-amber-200">{UPGRADE_PRICE_LINE}</span>
                   </>
                 ) : (

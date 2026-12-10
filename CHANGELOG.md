@@ -1,5 +1,14 @@
-# EmmyLinks95 Global Tech Store POS System — Changelog
+# NerryLinks Global Service Store POS System — Changelog
 
+
+## Version 2.1.4 — NerryLinks Global Service Store Full Build (2026-12-10)
+
+### Custom edition
+- Custom full build for **NerryLinks Global Service Store**, based on the v2.1.4 full build previously branded EmmyLinks95 Global Tech Store. App name, window title, receipts, financial statements, Sales Journal, backups, exports and installer are all rebranded.
+- Receipt defaults carry the shop address **Opposite Unity Bank, Bekaji Jimeta, Yola Adamawa State** and phone **08166490440**. Both remain editable in Hardware Config.
+- Logo and all application icons were regenerated from `assets/Nerrylink_logo.png`.
+- Dronebug Technologies & Services developer and copyright credits are retained.
+- Upgrading preserves stocks, sales, customers, accounts and audit history; only untouched stock branding defaults are updated.
 
 ## Version 2.1.4 — EmmyLinks95 Global Tech Store Full Build (2026-12-09)
 

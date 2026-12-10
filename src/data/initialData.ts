@@ -288,18 +288,18 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // v2.1.2 full custom build: EmmyLinks95 Global Tech Store business
+  // v2.1.2 full custom build: NerryLinks Global Service Store business
   // defaults, still fully editable in Hardware Config -> Receipt Printer.
   // Receipts and statements render these values, not a fixed nickname.
-  storeName: 'EmmyLinks95 Global Tech Store',
+  storeName: 'NerryLinks Global Service Store',
   tagline: 'Inventory Management System',
-  address: 'Block A, Shop No. 7(Near Jaiz Bank mini Gate Area), Palluja Market, Jimeta Yola, Adamawa State.',
-  phone: '09065212070',
-  receiptHeaderNote: 'WELCOME TO EmmyLinks95 Global Tech Store',
+  address: 'Opposite Unity Bank, Bekaji Jimeta, Yola Adamawa State.',
+  phone: '08166490440',
+  receiptHeaderNote: 'WELCOME TO NerryLinks Global Service Store',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'EmmyLinks95 Global Tech Store',
+  businessName: 'NerryLinks Global Service Store',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.1.4 EmmyLinks95 Global Tech Store Full Build',
+  appVersion: 'v2.1.4 NerryLinks Global Service Store Full Build',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

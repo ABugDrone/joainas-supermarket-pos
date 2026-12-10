@@ -1,6 +1,6 @@
-# EmmyLinks95 Global Tech Store — POS & Inventory Management
+# NerryLinks Global Service Store — POS & Inventory Management
 
-v2.1.4 is the **fully unlocked custom build** for **EmmyLinks95 Global Tech Store**, with support for any number of separate businesses. POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from the earlier Dasault 360 build, so installing it over the old version preserves stocks, sales, customers, users and audit history.
+v2.1.4 is the **fully unlocked custom build** for **NerryLinks Global Service Store**, with support for any number of separate businesses. POS, Inventory, Sales, Customers, Expenses, Hardware Config, backups, receipts, Financial Records, Analytics, all Admin tools and all colour themes are enabled. There is no license key, no activation and no upgrade screen. It uses the unchanged app identifier and database file from earlier builds, so installing it over the old version preserves stocks, sales, customers, users and audit history.
 
 A straightforward **Point of Sale (POS) and Inventory Management System** built for supermarkets and coldstores. Everything is saved on the computer, so the app keeps working without an internet connection.
 
@@ -205,7 +205,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🏢 About
 
 **Developed by**: Dronebug Technologies & Services
-**For**: EmmyLinks95 Global Tech Store
+**For**: NerryLinks Global Service Store
 **Head Office**: your own business address
 **Phone / WhatsApp**: your own phone number
 **Purpose**: Modern retail management solution

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "EmmyLinks95 Global Tech Store",
-  "mainBinaryName": "EmmyLinks95 Global Tech Store",
+  "productName": "NerryLinks Global Service Store",
+  "mainBinaryName": "NerryLinks Global Service Store",
   "version": "2.1.4",
   "identifier": "com.dronebug.dirms.desktop",
   "build": {
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "EmmyLinks95 Global Tech Store",
+        "title": "NerryLinks Global Service Store",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -39,9 +39,9 @@
       "icons/icon.ico"
     ],
     "publisher": "Dronebug Technologies and Services",
-    "copyright": "Copyright (c) 2026 EmmyLinks95 Global Tech Store. Developed by Dronebug Technologies and Services. All Rights Reserved.",
+    "copyright": "Copyright (c) 2026 NerryLinks Global Service Store. Developed by Dronebug Technologies and Services. All Rights Reserved.",
     "category": "Business",
-    "shortDescription": "EmmyLinks95 Global Tech Store - Inventory Management System (v2.1.4)",
+    "shortDescription": "NerryLinks Global Service Store - Inventory Management System (v2.1.4)",
     "windows": {
       "nsis": {
         "installMode": "perMachine"

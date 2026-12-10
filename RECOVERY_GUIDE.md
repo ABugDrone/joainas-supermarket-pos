@@ -1,6 +1,6 @@
-# EmmyLinks95 Global Tech Store — ADMIN Password Recovery Guide (v2.1.4)
+# NerryLinks Global Service Store — ADMIN Password Recovery Guide (v2.1.4)
 
-> **Note for v2.1.4 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing EmmyLinks95 Global Tech Store and Dasault 360 installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
+> **Note for v2.1.4 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing NerryLinks Global Service Store, EmmyLinks95 Global Tech Store and Dasault 360 installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
 
 This guide covers the **ADMIN** account only. Staff passwords can be reset by an ADMIN in **Admin → Staff** without this flow.
 
