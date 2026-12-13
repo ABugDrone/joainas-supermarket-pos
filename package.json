@@ -1,7 +1,7 @@
 {
-  "name": "dasault-360",
+  "name": "dirms-storebox",
   "private": true,
-  "version": "2.1.4",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -14,7 +14,8 @@
     "test:ui": "vitest --ui",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "refresh:seasons": "node scripts/refresh-seasonal-dates.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

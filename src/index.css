@@ -1020,3 +1020,34 @@ html.theme-storebox-white [class~="bg-red-950"] textarea::placeholder {
 .animate-slide-in-from-top-2 {
   animation: slideInRight 0.3s ease-out;
 }
+
+/* ================= v2.2.0 MOBILE / PWA COMFORT ================= */
+@media (max-width: 767px) {
+  button,
+  select,
+  input,
+  textarea {
+    min-height: 42px;
+  }
+
+  main {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  header {
+    gap: 8px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .dirms-seasonal-pass {
+    font-size: 11px;
+  }
+}

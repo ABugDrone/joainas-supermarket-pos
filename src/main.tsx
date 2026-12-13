@@ -54,6 +54,14 @@ async function bootstrap() {
   // "inventory vanished after restart" when the user closes the window
   // right after adding products (the queued write would otherwise die).
   void registerCloseFlush();
+
+  // PWA install on iOS/Android. The desktop bundle keeps working offline
+  // without a service worker, so it is registered only in a browser.
+  if ('serviceWorker' in navigator && !('__TAURI_INTERNALS__' in window)) {
+    window.addEventListener('load', () => {
+      void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    });
+  }
 }
 
 // If the bundle itself crashes before React mounts, replace the infinite

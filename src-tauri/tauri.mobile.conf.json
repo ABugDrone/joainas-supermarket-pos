@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DIRMS Storebox",
+  "version": "2.2.0",
+  "identifier": "com.dronebug.dirms.desktop",
+  "app": {
+    "windows": [
+      {
+        "title": "DIRMS Storebox",
+        "width": 420,
+        "height": 820,
+        "minWidth": 320,
+        "minHeight": 480,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "decorations": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "publisher": "Dronebug Technologies and Services",
+    "copyright": "Copyright (c) 2026 DIRMS Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
+    "shortDescription": "DIRMS Storebox Cloud Sync for phones"
+  }
+}

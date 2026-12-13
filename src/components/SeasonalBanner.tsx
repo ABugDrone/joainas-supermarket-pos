@@ -1,0 +1,37 @@
+import React from 'react';
+import { getActiveSeasonalMessage } from '../utils/seasonalMessages';
+
+interface SeasonalBannerProps {
+  now?: Date;
+}
+
+/** A thin passing greeting, never a popup and never blocking the workspace. */
+export const SeasonalBanner: React.FC<SeasonalBannerProps> = ({ now }) => {
+  const message = React.useMemo(() => getActiveSeasonalMessage(now || new Date()), [now]);
+  if (!message) return null;
+
+  return (
+    <div
+      className="w-full overflow-hidden border-b border-emerald-500/30 bg-emerald-500/10"
+      role="status"
+      aria-live="polite"
+    >
+      <style>{`
+        @keyframes dirms-seasonal-pass {
+          from { transform: translateX(100%); }
+          to { transform: translateX(-100%); }
+        }
+        .dirms-seasonal-pass {
+          animation: dirms-seasonal-pass 42s linear infinite;
+          white-space: nowrap;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .dirms-seasonal-pass { animation: none; }
+        }
+      `}</style>
+      <div className="dirms-seasonal-pass py-1.5 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+        {message.lead} &nbsp;{message.message}&nbsp; {message.trail}
+      </div>
+    </div>
+  );
+};

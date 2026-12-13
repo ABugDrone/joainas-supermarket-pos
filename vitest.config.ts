@@ -9,9 +9,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    // The default forks pool times out on this Windows workspace; threads is
-    // reliable. Timeouts are generous because jsdom + setup take several seconds.
-    pool: 'threads',
+    // Use the default pool. The threads variant intermittently fails to start
+    // workers on this Windows workspace.
     testTimeout: 20000,
     hookTimeout: 20000,
   },

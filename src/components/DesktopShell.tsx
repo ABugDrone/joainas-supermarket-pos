@@ -27,8 +27,10 @@ import {
   X,
   ChevronDown,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { HeaderLogo } from './HeaderLogo';
+import { SeasonalBanner } from './SeasonalBanner';
 import { ClockFlashAlert } from './ClockFlashAlert';
 import { playLowStockAlert } from '../utils/storage';
 import { formatMoney } from '../utils/currency';
@@ -86,6 +88,8 @@ interface DesktopShellProps {
   onOpenLoginModal: () => void;
   onLogout?: () => void;
   onOpenDevModal: () => void;
+  onCloudSync?: () => void;
+  syncing?: boolean;
   /** v2.0.6 persistent FLASHALERT entries (empty for ADMIN sessions). */
   clockAlerts?: ClockOverrideAlert[];
   onVerifyClock?: () => void;
@@ -149,6 +153,8 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
   onOpenLoginModal,
   onLogout,
   onOpenDevModal,
+  onCloudSync,
+  syncing = false,
   clockAlerts = [],
   onVerifyClock,
   children,
@@ -503,6 +509,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
         {clockAlerts && clockAlerts.length > 0 && (
           <ClockFlashAlert alerts={clockAlerts} onVerify={onVerifyClock || (() => {})} />
         )}
+        <SeasonalBanner />
         {/* Top Header Bar */}
         <header className="h-14 bg-[var(--bg-header)] border-b border-[var(--border-color)] flex items-center justify-between px-6 shrink-0">
           {/* Mobile Logo (visible only on small screens) */}
@@ -521,6 +528,16 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
           {/* Right side of header */}
           <div className="flex items-center gap-3">
+            <button
+              onClick={onCloudSync}
+              title="Update records on every device"
+              aria-label="Update records on every device"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:border-cyan-500 disabled:opacity-50"
+              disabled={syncing}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{syncing ? 'Updating…' : 'Update now'}</span>
+            </button>
             {/* Business switcher — the open business owns all visible records */}
             {businesses.length > 0 && (
               <div className="relative">

@@ -17,19 +17,35 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
   const terms: { title: string; body: string }[] = [
     {
       title: 'You own your data',
-      body: 'Everything you type into this app — products, customers, sales and reports — belongs to you and stays on this computer. We never upload or see your data.',
+      body: 'Everything you type into this app — products, customers, sales and reports — belongs to you. Records stay on this device. If you turn on Cloud Sync, they also appear on the phone you connect.',
     },
     {
-      title: 'This app works offline',
-      body: `${EDITION.shortName} runs completely offline. You do not need the internet to sell, take inventory or print receipts.`,
+      title: 'This app works without internet',
+      body: `${EDITION.shortName} works completely offline. You can sell, take inventory and print receipts without the internet.`,
+    },
+    {
+      title: 'Cloud Sync is optional',
+      body: 'You can turn Cloud Sync on in Admin. It shares your records with your connected devices. You can keep working offline at any time.',
+    },
+    {
+      title: 'Yearly cloud plan',
+      body: 'Cloud Sync has an annual subscription. The price depends on how many businesses you keep in the app. Contact admin for the current price and to upgrade or renew.',
+    },
+    {
+      title: 'Only two connected devices',
+      body: 'One admin computer and one phone can connect to a business. If a device is lost, contact admin to replace it.',
     },
     {
       title: 'One admin is in charge',
-      body: 'The person who sets up this app (the Administrator) controls staff accounts and access. Only the admin can give other staff members permissions.',
+      body: 'The Administrator controls staff accounts and access. Staff can only open the businesses they are given.',
     },
     {
-      title: 'You can manage more than one business',
-      body: 'You can add separate businesses with their own records. You can open one at a time and move stock between them.',
+      title: 'Activity history',
+      body: 'Activity history stays on the device. The shared copy keeps only the last 30 days.',
+    },
+    {
+      title: 'Phone security',
+      body: 'The phone app asks for the phone unlock or face/fingerprint check first, then asks for the normal admin sign-in.',
     },
     {
       title: 'Backups are your responsibility',
@@ -37,13 +53,7 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
     },
     {
       title: 'Updates keep your data',
-      body: 'When you update the app, your records are not cleared. They stay on this computer and open normally in the new version.',
-    },
-    {
-      title: 'No hidden charges',
-      body: EDITION.isOpenSource
-        ? 'This free edition has no subscription, license key or hidden fee. You can use it as it is.'
-        : 'This build is fully unlocked. There is no license key, subscription or hidden fee to use it.',
+      body: 'When you update the app, your records are not cleared. They open normally in the new version.',
     },
     {
       title: 'Use it for lawful business',
@@ -69,7 +79,7 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
             alt={EDITION.shortName}
             className="w-16 h-16 mx-auto mb-3 rounded-xl bg-white/20 p-2 object-contain"
           />
-          <h3 className="text-xl font-extrabold text-white">Software License Agreement</h3>
+          <h3 className="text-xl font-extrabold text-white">Software and Cloud Agreement</h3>
           <p className="text-sm text-white/80 mt-1">Please read the terms below before using {EDITION.shortName} (v{EDITION.version})</p>
         </div>
 

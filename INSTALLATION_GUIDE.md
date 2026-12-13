@@ -1,6 +1,6 @@
-# Dasault 360 v2.1.4 — Installation and Upgrade Guide
+# DIRMS Storebox v2.2.0 — Installation and Upgrade Guide
 
-Dasault 360 is a Windows desktop POS and inventory application. **v2.1.4 is a fully unlocked custom build** (formerly Rabiu Entreprises): there is no license key, no activation password, no internet check and no upgrade screen. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the earlier Rabiu app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+DIRMS Storebox is a Windows desktop POS and inventory application with optional Cloud Sync. v2.2.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the unchanged app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,11 +11,11 @@ Dasault 360 is a Windows desktop POS and inventory application. **v2.1.4 is a fu
 
 ## Fresh installation
 
-1. Run **`Dasault 360_2.1.4_x64-setup.exe`**.
+1. Run **`DIRMS Storebox_2.2.0_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
-3. Launch **Dasault 360** from the Start menu or desktop shortcut.
-4. On a new install, read the one-time **Software License Agreement** and tick the box to continue. Then complete the ADMIN setup wizard. There is **no license key or activation screen**. Existing upgrades land on the sign-in screen with their saved accounts.
-5. Receipt defaults use **Dasault 360** as the business name. Address, phone, tagline, logo and thermal printer settings are left for you to fill in and remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
+3. Launch **DIRMS Storebox** from the Start menu or desktop shortcut.
+4. On a new install or after upgrading, read the one-time **Software and Cloud Agreement** and tick the box to continue. Then complete the ADMIN setup wizard or sign in. There is **no license key or activation screen**.
+5. Receipt defaults use **DIRMS Storebox** as the business name. Address, phone, tagline, logo and thermal printer settings are left for you to fill in and remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
 6. On the **Dashboard (F1)**, add your business or open the one created from your existing records. You can give each business its own default theme from its dashboard card; leave it on **Use current default** if you want it to follow the theme already selected. Add products in **Inventory (F3)** and start selling at **Sales (F2)** — tap anywhere on a product row to add it to the bill, or use the **+ Add** button. Carton/pack items require **Max / piece**; every carton is converted to pieces and valued at that maximum. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
 7. Open **Reports (F8)** to switch between **Financial Record** and **Sales Journal**. The Sales Journal opens the books on first v2.1.4 launch using the current stock value; from then on every restock and sale appears immediately. Use the quick date buttons (Today, Yesterday, Last 7 Days, This Month) or the Daily, Weekly, Monthly and Interval picker, then **Print / PDF / PNG / CSV** as needed.
 8. To move stock between businesses, open **Transfer Inventory (F4)**. Choose a destination business, a product (or the entire inventory), and transfer pieces, a full product stock, or a quantity. The **Transfer History** subpage lists every move.
@@ -23,6 +23,7 @@ Dasault 360 is a Windows desktop POS and inventory application. **v2.1.4 is a fu
 10. In **Admin → Data & Backups**, use **Reset Records** to clear selected record types for one business or all businesses, or to perform a full factory reset. Both paths require typing **RESET**.
 11. **Day Book (F10)** is the notebook for each shop. Tap **Add Entry**, choose a sale or expense, fill in the details and save. The date and time are written once and stay fixed; only an Admin can approve a draft into a real sale or expense.
 12. To sync an offline shop with head office, use **Admin → Data & Backups → Export Pack** on that shop's machine. Choose **Daily (today), Weekly (last 7 days), Monthly (this month), Quarterly (this quarter), Yearly (this year)** or **All records**; the file is named after the business, the chosen period and the exact date/time. Send it by WhatsApp or email. On the head-office machine, open the matching business and choose **Import Pack**. Imported receipts become real sales, stock is reduced by the exact pieces sold, expenses and notebook lines are added, and Sales Journal, Financial Records, Dashboard and Analytics refresh immediately with a visible confirmation banner. Re-importing the same pack adds nothing.
+13. To connect a phone, open **Admin → Cloud Sync**, read and accept the yearly cloud agreement, turn Cloud Sync on, then create a connection code and point the phone at it. The app keeps working offline; every page with syncable records also has an **Update now** button at the top right, and the app updates automatically every 30 seconds while online.
 
 ## Upgrading from v1.x or v2.0.x
 

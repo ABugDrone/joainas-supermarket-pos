@@ -15,26 +15,26 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'Dasault 360';
+const NEW_NAME = 'DIRMS Storebox';
 const NEW_ADDRESS =
   '';
 const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.1.4 full build`, () => {
-  test('release is 2.1.4 everywhere', () => {
-    expect(EDITION.version).toBe('2.1.4');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.1.4');
-    expect(DEVELOPER_INFO.appVersion).toContain('Full Build');
+describe(`${NEW_NAME} 2.2.0 Cloud Sync build`, () => {
+  test('release is 2.2.0 everywhere', () => {
+    expect(EDITION.version).toBe('2.2.0');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.2.0');
+    expect(DEVELOPER_INFO.appVersion).toContain('Cloud Sync');
   });
 
   test('one identity, no nickname and no old name in the UI', () => {
     expect(EDITION.appName).toBe(NEW_NAME);
     expect(EDITION.shortName).toBe(NEW_NAME);
-    expect(EDITION.editionLabel).toBe('Full Build');
+    expect(EDITION.editionLabel).toBe('Cloud Sync');
     expect(BRANDED_NAME_LINE).toBe(NEW_NAME);
     expect(BRANDED_DOCUMENT_NAME).toBe(NEW_NAME);
     expect(BRANDED_NICKNAME_LINE).toBe('');
-    expect(BRAND_EXPANSION).toBe('Inventory Management System');
+    expect(BRAND_EXPANSION).toBe('DroneBug Inventory & Records Management System');
     const uiText = [
       EDITION.appName,
       EDITION.shortName,
@@ -44,7 +44,9 @@ describe(`${NEW_NAME} 2.1.4 full build`, () => {
       INITIAL_PRINTER_CONFIG.businessName,
       INITIAL_PRINTER_CONFIG.receiptHeaderNote,
     ].join(' ');
-    expect(uiText).not.toContain('DIRMS Storebox');
+    expect(uiText).not.toContain('Dasault 360');
+    expect(uiText).not.toContain('EmmyLinks95');
+    expect(uiText).not.toContain('NerryLinks');
     expect(uiText).not.toContain('Alhaji Rabiu Global Entreprises');
     expect(uiText).not.toContain('FKA Rabiu Entreprises');
     expect(uiText).not.toContain('Rabiu Entreprises');
@@ -53,7 +55,7 @@ describe(`${NEW_NAME} 2.1.4 full build`, () => {
   test('everything is unlocked with no license activation', () => {
     expect(EDITION.isOpenSource).toBe(false);
     expect(requiresLicenseActivation).toBe(false);
-    expect(UPGRADE_PRICE_LINE).toBe('');
+    expect(UPGRADE_PRICE_LINE).toBe('Annual cloud subscription');
     expect(APP_THEMES).toHaveLength(7);
     expect(isThemeAvailable('storebox-white')).toBe(true);
     expect(isThemeAvailable('midnight-black')).toBe(true);
@@ -88,10 +90,10 @@ describe(`${NEW_NAME} 2.1.4 full build`, () => {
       resolve(process.cwd(), 'src/components/LicenseAgreement.tsx'),
       'utf8'
     );
-    expect(eula).toContain('Software License Agreement');
+    expect(eula).toContain('Software and Cloud Agreement');
     expect(eula).toContain('You own your data');
-    expect(eula).toContain('No hidden charges');
-    expect(eula).toContain('This build is fully unlocked');
+    expect(eula).toContain('Yearly cloud plan');
+    expect(eula).toContain('Only two connected devices');
   });
 
   test('customer-facing screens hide implementation details and old brands', () => {

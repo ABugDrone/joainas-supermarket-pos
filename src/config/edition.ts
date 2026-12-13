@@ -1,54 +1,47 @@
-// Dasault 360 v2.1.4 — full/professional custom build.
-// Built on the fully unlocked v2.1.0 custom release: trusted-clock hardening,
-// currency selection, installment ledger, service units, box-first sale lines,
-// discounts/coupons, box-derived wholesale piece pricing, and the new Reports
-// Ledger tab. Formerly Alhaji Rabiu Global Entreprises / Rabiu Entreprises;
-// those old names are kept only in migration logic and release notes, never
-// in the app UI.
+// DIRMS Storebox v2.2.0 — Cloud Sync edition.
+// DIRMS = DroneBug Inventory & Records Management System.
+// Built on the complete v2.1.4 feature line: multi-business workspaces,
+// trusted clock, installment ledger, service units, box-first sale lines,
+// discounts, Day Book, Sales Journal, F-key navigation and offline packs.
+// v2.2.0 adds optional annual cloud sync, tiered business limits,
+// two trusted admin devices, mobile/PWA access and seasonal greetings.
 
 export const EDITION = {
-  appName: 'Dasault 360',
-  shortName: 'Dasault 360',
-  version: '2.1.4',
-  editionLabel: 'Full Build',
+  appName: 'DIRMS Storebox',
+  shortName: 'DIRMS Storebox',
+  version: '2.2.0',
+  editionLabel: 'Cloud Sync',
   isOpenSource: false,
-  // All themes are unlocked. STOREBOX WHITE matches the earlier custom build.
   defaultThemeId: 'storebox-white' as const,
   openSourceThemeIds: [] as readonly string[],
-  // This is a fully unlocked custom build: no upsell, no upgrade price.
   premiumPrice: '',
   premiumPriceEUR: '',
   premiumPriceNGN: '',
-  premiumPriceNote: '',
-  upgradeTarget: 'Dasault 360 Full Build',
-  // Developer/support contact stays with Dronebug Technologies & Services.
+  premiumPriceNote: 'Annual cloud subscription',
+  upgradeTarget: 'a DIRMS Storebox annual cloud plan',
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
   supportWhatsAppDisplay: '+2347035716349',
   supportFacebook: 'https://web.facebook.com/azeez.yun',
 } as const;
 
-/** Default tagline/subtitle; no old-company name is shown in the UI. */
-export const BRAND_EXPANSION = 'Inventory Management System';
+export const BRAND_EXPANSION = 'DroneBug Inventory & Records Management System';
 
-/**
- * v2.1.2 — one identity everywhere: app, window, backups, receipts,
- * financial records and the ledger all read "Dasault 360".
- * The header name is user-configurable in Hardware Config; these are defaults.
- */
-export const BRANDED_DOCUMENT_NAME = 'Dasault 360';
-export const BRANDED_NAME_LINE = 'Dasault 360';
+/** One identity everywhere: app, backups, receipts, reports and ledger. */
+export const BRANDED_DOCUMENT_NAME = 'DIRMS Storebox';
+export const BRANDED_NAME_LINE = 'DIRMS Storebox';
 export const BRANDED_NICKNAME_LINE = '';
 
-/** Every feature is already unlocked; these strings remain for safe imports. */
-export const UPGRADE_MESSAGE = 'All features are unlocked in this full build.';
-export const UPGRADE_PRICE_LINE = '';
+/** Cloud sync is the only paid extra; every app feature stays available. */
+export const UPGRADE_MESSAGE =
+  'Cloud Sync keeps this business up to date on every device. Contact admin for an annual plan.';
+export const UPGRADE_PRICE_LINE = 'Annual cloud subscription';
 
-/** Custom full builds never require a license-key activation. */
+/** No license key is required; the annual plan is handled in Cloud Sync. */
 export const LICENSED_APP_NAMES: readonly string[] = [];
 export const requiresLicenseActivation: boolean = false;
 
-/** Every theme may be selected in this full build. */
+/** All themes remain available. */
 export function isThemeAvailable(_themeId: string): boolean {
   return true;
 }

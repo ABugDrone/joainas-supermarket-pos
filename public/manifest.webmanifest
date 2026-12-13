@@ -1,0 +1,19 @@
+{
+  "name": "DIRMS Storebox Cloud Sync",
+  "short_name": "DIRMS Storebox",
+  "description": "Offline inventory and sales with Cloud Sync for connected devices.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0052D4",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

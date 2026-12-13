@@ -138,6 +138,8 @@ export interface Product {
   minPrice?: number; // floor for single unit — when unset, 0
   priceTiers?: PriceTier[]; // quantity-dependent ceilings; empty = single range mode
   stockQty: number;
+  /** v2.2.0 — true when offline sales have taken stock below zero. */
+  cloudNeedsStockAttention?: boolean;
   reorderLevel: number;
   /**
    * v2.0.8 — Wholesale carton/pack support.

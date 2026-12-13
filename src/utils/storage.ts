@@ -22,6 +22,7 @@ import {
 } from '../types';
 import { INITIAL_PRINTER_CONFIG, DEFAULT_CATEGORIES, LEGACY_DEFAULT_CATEGORIES } from '../data/initialData';
 import { EDITION } from '../config/edition';
+import { canAddBusiness } from './cloudSync';
 import { stockAdditionValue, stockValueAtRetail } from './stockValuation';
 import { deductSoldStock } from './stock';
 import {
@@ -251,6 +252,7 @@ const LKEYS = {
   ADMIN_SETUP_DONE: 'senior_citizen_accessories_admin_setup_done_v1',
   ACTIVE_USER: 'senior_citizen_accessories_active_user_v1',
   LICENSE_ACCEPTED: 'senior_citizen_accessories_license_accepted_v1',
+  LICENSE_VERSION: 'senior_citizen_accessories_license_version_v1',
 };
 
 // Legacy (pre-1.4.5, Joainas-branded) localStorage keys. The 1.4.5 rebrand
@@ -524,8 +526,8 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
-    appName: 'Dasault 360',
-    appVersion: '2.1.4',
+    appName: 'DIRMS Storebox',
+    appVersion: '2.2.0',
   };
 }
 
@@ -2490,7 +2492,7 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.2 Dasault 360 upgrade: existing Rabiu / Joainas /
+// v2.1.2 DIRMS Storebox upgrade: existing Rabiu / Joainas /
 // DIRMS Storebox installs still hold untouched old-brand defaults in SQLite
 // or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
@@ -2751,14 +2753,14 @@ export const setAdminSetupCompleted = (done: boolean = true) => {
 // ============================================================
 
 export const isLicenseAccepted = (): boolean => {
-  if (isTauriRuntime()) {
-    return lsGet<boolean>(LKEYS.LICENSE_ACCEPTED, false);
-  }
-  return lsGet<boolean>(LKEYS.LICENSE_ACCEPTED, false);
+  const accepted = lsGet<boolean>(LKEYS.LICENSE_ACCEPTED, false);
+  const version = lsGet<string>(LKEYS.LICENSE_VERSION, '');
+  return accepted && version === EDITION.version;
 };
 
 export const setLicenseAccepted = (accepted: boolean = true) => {
   lsSet(LKEYS.LICENSE_ACCEPTED, accepted);
+  if (accepted) lsSet(LKEYS.LICENSE_VERSION, EDITION.version);
 };
 
 // ============================================================
@@ -3235,6 +3237,24 @@ function applyBusinessPayload(payload: BusinessPayload): void {
 }
 
 export const loadBusinesses = (): Business[] => cacheBusinesses.map((b) => ({ ...b }));
+
+/** Add businesses received from another device without changing existing ones. */
+export async function addBusinessesFromCloud(remote: Business[]): Promise<number> {
+  const existing = new Set(cacheBusinesses.map((b) => b.id));
+  const additions: Business[] = [];
+  for (const business of remote) {
+    if (!business || !business.id || existing.has(business.id)) continue;
+    if (!canAddBusiness(cacheBusinesses.length + additions.length)) break;
+    additions.push({ ...business, setupCompleted: business.setupCompleted || [] });
+  }
+  if (additions.length === 0) return 0;
+  cacheBusinesses = [...cacheBusinesses, ...additions];
+  additions.forEach((business) => saveWorkspaceRecord(business.id, emptyPayload()));
+  await persistBusinessMeta();
+  recordAuditLog('System', 'System Admin', 'Cloud Business Added', `Added ${additions.length} business(es) from Cloud Sync.`);
+  return additions.length;
+}
+
 export const getActiveBusinessId = (): string => cacheActiveBusinessId;
 export const getActiveBusiness = (): Business | null =>
   cacheBusinesses.find((b) => b.id === cacheActiveBusinessId) || cacheBusinesses[0] || null;

@@ -60,12 +60,16 @@ import {
   getBusinessSummaries,
   loadInventoryTransfers,
   addBusiness,
+  addBusinessesFromCloud,
   switchBusiness,
   setBusinessTheme,
   markBusinessSetupStep,
   updateBusiness,
   transferStockToBusiness,
   resetBusinessData,
+  loadAuditLogs,
+  loadDayBook,
+  saveDayBook,
 } from './utils/storage';
 
 import { ToastProvider, useToast } from './components/Toast';
@@ -107,6 +111,21 @@ import {
 } from './utils/clockOverride';
 import { useClockGate } from './hooks/useClockGate';
 import { EDITION, requiresLicenseActivation } from './config/edition';
+import { CLOUD_CONFIG } from './config/cloudSync';
+import {
+  buildCloudSnapshot,
+  clearCloudOutbox,
+  enqueueCloudChange,
+  isCloudSyncEnabled,
+  mergeCloudRecords,
+  mergeCloudSnapshot,
+  normalizeNegativeStock,
+  pullCloudSnapshot,
+  pushCloudSnapshot,
+  BUSINESS_LIMIT_MESSAGE,
+  canAddBusiness,
+  recordStamp,
+} from './utils/cloudSync';
 import { PremiumLock } from './components/PremiumLock';
 import {
   startClockMonitor,
@@ -155,6 +174,7 @@ function MainAppContent() {
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<ShellTab>('dashboard');
+  const [syncing, setSyncing] = useState(false);
 
   // v2.1.2 — business registry. Records shown below always belong to the
   // active business; summaries drive the F1 dashboard.
@@ -372,6 +392,8 @@ function MainAppContent() {
     // Update React state immediately (optimistic UI)
     setSales((prev) => [newSale, ...prev]);
     setProducts(updatedProducts);
+    markCloudDirty('sale', newSale);
+    updatedProducts.forEach((product) => markCloudDirty('product', normalizeNegativeStock(product)));
     if (newSale.customerId) {
       setCustomers((prev) =>
         prev.map((cust) =>
@@ -426,6 +448,7 @@ function MainAppContent() {
 
   // Product CRUD — functional updaters to avoid stale closures
   const handleAddProduct = (newProd: Product) => {
+    markCloudDirty('product', normalizeNegativeStock(newProd));
     recordProductMovement(null, newProd, 'NEW_PRODUCT');
     setProducts((prev) => {
       const updated = [newProd, ...prev];
@@ -436,6 +459,7 @@ function MainAppContent() {
   };
 
   const handleUpdateProduct = (updatedProd: Product) => {
+    markCloudDirty('product', normalizeNegativeStock(updatedProd));
     const before = products.find((p) => p.id === updatedProd.id) || null;
     recordProductMovement(before, updatedProd, 'ADD_STOCK');
     setProducts((prev) => {
@@ -447,6 +471,8 @@ function MainAppContent() {
   };
 
   const handleDeleteProduct = (id: string) => {
+    const removed = products.find((p) => p.id === id);
+    if (removed) markCloudDirty('product', { ...removed, cloudDeleted: true });
     let updated = products.filter((p) => p.id !== id);
     setProducts(updated);
     saveProducts(updated);
@@ -468,6 +494,7 @@ function MainAppContent() {
 
   // Customer CRUD
   const handleAddCustomer = (newCust: Customer) => {
+    markCloudDirty('customer', newCust);
     let updated = [newCust, ...customers];
     setCustomers(updated);
     saveCustomers(updated);
@@ -501,6 +528,7 @@ function MainAppContent() {
   // balance + settlement date in sync. charge (red +) increases the debt,
   // payment (green -) decreases it (and may be a full cross-off).
   const handleAddDebtEntry = (entry: DebtEntry) => {
+    markCloudDirty('debt', entry);
     setDebtEntries((prev) => {
       const updated = [...prev, entry];
       saveDebtEntries(updated);
@@ -532,6 +560,7 @@ function MainAppContent() {
 
   // Expenditure CRUD
   const handleAddExpenditure = (newExp: Expenditure) => {
+    markCloudDirty('expense', newExp);
     let updated = [newExp, ...expenditures];
     setExpenditures(updated);
     saveExpenditures(updated);
@@ -861,6 +890,102 @@ function MainAppContent() {
     if (firstAllowed) setActiveTab(firstAllowed);
   }, [currentUser, activeTab]);
 
+  const runCloudSync = async (quiet = false) => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const localBusinesses = loadBusinesses();
+      const businessId = getActiveBusinessId() || localBusinesses[0]?.id || 'default';
+      const snapshot = buildCloudSnapshot({
+        businessId,
+        businesses: localBusinesses,
+        sales: loadSales(),
+        products: loadProducts().map(normalizeNegativeStock),
+        customers: loadCustomers(),
+        debtEntries: loadDebtEntries(),
+        expenditures: loadExpenditures(),
+        users: loadUsers(),
+        auditLogs: loadAuditLogs(),
+        transfers: loadInventoryTransfers(),
+        dayBook: loadDayBook(),
+        revision: Date.now(),
+      });
+
+      const pushed = await pushCloudSnapshot(snapshot);
+      if (pushed.ok === false) {
+        if (!quiet) showToast(pushed.message, 'warning');
+        return;
+      }
+
+      const pulled = await pullCloudSnapshot(businessId);
+      if (pulled.ok === false) {
+        if (!quiet) showToast(pulled.message, 'warning');
+        return;
+      }
+
+      if (pulled.data) {
+        const remote = pulled.data.records;
+        const mergedProducts = mergeCloudRecords(loadProducts(), remote.product).map(
+          normalizeNegativeStock
+        );
+        const mergedSales = mergeCloudRecords(loadSales(), remote.sale);
+        const mergedCustomers = mergeCloudRecords(loadCustomers(), remote.customer);
+        const mergedDebts = mergeCloudRecords(loadDebtEntries(), remote.debt);
+        const mergedExpenses = mergeCloudRecords(loadExpenditures(), remote.expense);
+        const mergedUsers = mergeCloudRecords(loadUsers(), remote.user);
+        const mergedTransfers = mergeCloudRecords(loadInventoryTransfers(), remote.transfer);
+        const mergedDayBook = mergeCloudRecords(loadDayBook(), remote.daybook);
+
+        saveProducts(mergedProducts);
+        saveSales(mergedSales);
+        saveCustomers(mergedCustomers);
+        saveDebtEntries(mergedDebts);
+        saveExpenditures(mergedExpenses);
+        saveUsers(mergedUsers);
+        saveDayBook(mergedDayBook);
+
+        setProducts([...mergedProducts]);
+        setSales([...mergedSales]);
+        setCustomers([...mergedCustomers]);
+        setDebtEntries([...mergedDebts]);
+        setExpenditures([...mergedExpenses]);
+        setUsers([...mergedUsers]);
+        setTransfers([...mergedTransfers]);
+
+        await addBusinessesFromCloud(remote.business as Business[]);
+        refreshBusinessState();
+      }
+
+      clearCloudOutbox();
+      if (!quiet) showToast('Everything is up to date on every device.', 'success');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isCloudSyncEnabled()) return;
+    const timer = window.setInterval(() => {
+      if (navigator.onLine) void runCloudSync(true);
+    }, CLOUD_CONFIG.syncIntervalMs);
+    return () => window.clearInterval(timer);
+  }, [syncing, currentUser]);
+
+  const markCloudDirty = (
+    kind: Parameters<typeof enqueueCloudChange>[0]['kind'],
+    record: Record<string, any>
+  ) => {
+    if (!isCloudSyncEnabled() || !record || typeof record.id !== 'string') return;
+    enqueueCloudChange({
+      id: `${kind}-${record.id}-${recordStamp(record)}`,
+      businessId: getActiveBusinessId(),
+      kind,
+      recordId: record.id,
+      stamp: recordStamp(record),
+      payload: record,
+    });
+  };
+
   const handleAddBusiness = async (input: {
     name: string;
     address: string;
@@ -870,7 +995,12 @@ function MainAppContent() {
     receiptFooterNote: string;
     themeId?: string;
   }) => {
-    await addBusiness({ ...input, createdBy: currentUser.username });
+    if (!canAddBusiness(businesses.length)) {
+      showToast(BUSINESS_LIMIT_MESSAGE, 'warning');
+      return;
+    }
+    const created = await addBusiness({ ...input, createdBy: currentUser.username });
+    markCloudDirty('business', created);
     refreshBusinessState();
     showToast(`Business "${input.name}" added.`, 'success');
   };
@@ -894,6 +1024,7 @@ function MainAppContent() {
     recordedBy: string;
   }) => {
     const result = await transferStockToBusiness(input);
+    result.forEach((transfer) => markCloudDirty('transfer', transfer));
     setProducts([...loadProducts()]);
     refreshBusinessState();
     showToast(`${result.length} product line(s) transferred.`, 'success');
@@ -943,6 +1074,8 @@ function MainAppContent() {
         onOpenDevModal={() => setIsDevModalOpen(true)}
         clockAlerts={isAdmin(currentUser) ? [] : clockAlerts}
         onVerifyClock={() => setIsClockVerifyOpen(true)}
+        onCloudSync={() => void runCloudSync(false)}
+        syncing={syncing}
       >
       {activeTab === 'dashboard' && (
         <Dashboard
@@ -1136,6 +1269,8 @@ function MainAppContent() {
           activeBusinessId={activeBusinessId}
           onUpdateUsers={handleUpdateUsers}
           onSelectiveReset={(options) => handleSelectiveReset(options)}
+          onCloudSync={() => void runCloudSync(false)}
+          syncing={syncing}
           onCategoriesChange={(cats) => {
             setCategories(cats);
             saveCategories(cats);
@@ -1225,7 +1360,7 @@ export default function App() {
   const [licenseAccepted, setLicenseAcceptedState] = useState<boolean>(() => isLicenseAccepted());
   const [licenseAction, setLicenseAction] = useState<'agree' | 'decline' | null>(null);
 
-  // License key activation gate (Dasault 360 edition ONLY).
+  // License key activation gate (DIRMS Storebox edition ONLY).
   // The free/open-source v2.1.0 build and customized-name bundles never
   // require a license — the gates below short-circuit via
   // requiresLicenseActivation.
@@ -1340,8 +1475,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Dasault 360" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Dasault 360</div>
+          <img src="/logo.png" alt="DIRMS Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">DIRMS Storebox</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Loading…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
@@ -1404,7 +1539,7 @@ export default function App() {
           <div className="w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl p-8 text-center text-slate-200">
             <h3 className="text-lg font-bold text-white mb-2">Agreement Declined</h3>
             <p className="text-sm text-slate-400 mb-6">
-              You must accept the license agreement to use Dasault 360. The app will now close.
+              You must accept the license agreement to use DIRMS Storebox. The app will now close.
             </p>
             <button
               onClick={() => {
@@ -1490,8 +1625,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Dasault 360" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Dasault 360</div>
+          <img src="/logo.png" alt="DIRMS Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">DIRMS Storebox</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Checking installation…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
