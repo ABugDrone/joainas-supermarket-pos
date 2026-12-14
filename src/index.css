@@ -1021,7 +1021,7 @@ html.theme-storebox-white [class~="bg-red-950"] textarea::placeholder {
   animation: slideInRight 0.3s ease-out;
 }
 
-/* ================= v2.2.0 MOBILE / PWA COMFORT ================= */
+/* ================= v2.2.1 MOBILE / PWA COMFORT ================= */
 @media (max-width: 767px) {
   button,
   select,

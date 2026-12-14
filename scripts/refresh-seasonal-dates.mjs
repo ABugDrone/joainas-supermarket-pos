@@ -4,8 +4,14 @@
 
 import { readFile } from 'node:fs/promises';
 
-const SOURCE = 'https://fiqhcouncil.org/calendar/';
+const encoded = (process.env.HIDDEN_SEASONAL_CALENDAR || '').trim();
+const SOURCE = encoded ? Buffer.from(encoded, 'base64').toString('utf8') : '';
 const FILE = new URL('../src/config/seasonalDates.ts', import.meta.url);
+
+if (!SOURCE) {
+  console.error('Seasonal calendar address is not configured.');
+  process.exit(1);
+}
 
 const text = await readFile(FILE, 'utf8');
 const dates = [...new Set(text.match(/\d{4}-\d{2}-\d{2}/g) || [])];

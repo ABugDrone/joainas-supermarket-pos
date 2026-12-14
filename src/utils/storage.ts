@@ -527,7 +527,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     timestamp: Date.now(),
     version: 1,
     appName: 'DIRMS Storebox',
-    appVersion: '2.2.0',
+    appVersion: '2.2.1',
   };
 }
 
@@ -2502,7 +2502,6 @@ const LEGACY_BRAND_DEFAULTS = [
   'Rabiu Entreprises',
   'Joainas Mart',
   'Joainas Supermarket & Coldstore',
-  'Kingzzy Akamelu Resources',
   'DIRMS Store',
   'DIRMS StoreBox PRO',
   'DIRMS Storebox',
@@ -3435,6 +3434,21 @@ export function getBusinessSummaries(): BusinessSummary[] {
 
 export const loadInventoryTransfers = (): InventoryTransfer[] =>
   [...cacheTransfers].sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+
+/** Used when a full cloud history is merged into this device. */
+export const saveInventoryTransfers = async (rows: InventoryTransfer[]): Promise<void> => {
+  cacheTransfers = [...rows].sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+  try {
+    localStorage.setItem(TRANSFERS_KEY, JSON.stringify(cacheTransfers));
+  } catch {}
+  if (isTauriRuntime()) {
+    await dbClearTransfers().catch(() => undefined);
+    for (const transfer of cacheTransfers) {
+      await dbInsertTransfer(transfer).catch(() => undefined);
+    }
+  }
+  markDirty();
+};
 
 async function appendTransfer(transfer: InventoryTransfer): Promise<void> {
   cacheTransfers = [transfer, ...cacheTransfers];

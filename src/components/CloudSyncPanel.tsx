@@ -62,7 +62,7 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
   useEffect(() => {
     if (!pairing || !barcodeRef.current) return;
     try {
-      JsBarcode(barcodeRef.current, `${CLOUD_CONFIG.pwaHome}?pair=${pairing.token}`, {
+      JsBarcode(barcodeRef.current, `${CLOUD_CONFIG.pairingHome}?pair=${pairing.token}`, {
         format: 'CODE128',
         displayValue: false,
         height: 58,

@@ -1,19 +1,19 @@
-// Placeholder cloud settings for DIRMS Storebox v2.2.0.
-// Real values are supplied by the annual cloud plan; no address is shown in
-// the app or the PWA. Nothing here is written into the shop database.
+// Hidden cloud settings for DIRMS Storebox v2.2.1.
+// Addresses and the access key are encoded in the ignored .env file. The app
+// decodes them only while syncing; no address is shown in the app or the PWA.
 
-const env = (import.meta.env as Record<string, string | undefined> | undefined) || {};
+import { HIDDEN_LINKS } from './hiddenLinks';
 
 export const CLOUD_CONFIG = {
-  ownerEmail: 'azeez.y2024@gmail.com',
-  supabaseUrl: (env.VITE_SUPABASE_URL || '').trim(),
-  supabaseKey: (env.VITE_SUPABASE_ANON_KEY || '').trim(),
-  pwaHome: 'https://syncdirms.dronebugtech.shop',
-  productHome: 'https://dronebugtech.shop/products/dirms',
+  ownerEmail: HIDDEN_LINKS.ownerEmail,
+  cloudBase: HIDDEN_LINKS.cloudBase,
+  cloudKey: HIDDEN_LINKS.cloudKey,
+  pairingHome: HIDDEN_LINKS.pairingHome,
+  productHome: HIDDEN_LINKS.productHome,
   syncIntervalMs: 30_000,
   auditRetentionDays: 30,
   maxAdminDevices: 2,
 } as const;
 
 export const isCloudConfigured = (): boolean =>
-  Boolean(CLOUD_CONFIG.supabaseUrl && CLOUD_CONFIG.supabaseKey);
+  Boolean(CLOUD_CONFIG.cloudBase && CLOUD_CONFIG.cloudKey);

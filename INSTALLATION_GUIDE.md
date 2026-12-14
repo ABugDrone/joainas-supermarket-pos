@@ -1,6 +1,6 @@
-# DIRMS Storebox v2.2.0 — Installation and Upgrade Guide
+# DIRMS Storebox v2.2.1 — Installation and Upgrade Guide
 
-DIRMS Storebox is a Windows desktop POS and inventory application with optional Cloud Sync. v2.2.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the unchanged app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+DIRMS Storebox is a Windows desktop POS and inventory application with optional Cloud Sync. v2.2.1 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the unchanged app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ DIRMS Storebox is a Windows desktop POS and inventory application with optional 
 
 ## Fresh installation
 
-1. Run **`DIRMS Storebox_2.2.0_x64-setup.exe`**.
+1. Run **`DIRMS Storebox_2.2.1_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
 3. Launch **DIRMS Storebox** from the Start menu or desktop shortcut.
 4. On a new install or after upgrading, read the one-time **Software and Cloud Agreement** and tick the box to continue. Then complete the ADMIN setup wizard or sign in. There is **no license key or activation screen**.

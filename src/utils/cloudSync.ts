@@ -184,6 +184,11 @@ export function recordStamp(record: Record<string, any>): number {
   return 0;
 }
 
+/** Oldest record first. Used for full-history sync on every device. */
+export function sortByRecordDate<T extends Record<string, any>>(records: T[]): T[] {
+  return [...records].sort((a, b) => recordStamp(a) - recordStamp(b));
+}
+
 export const EMPTY_CLOUD_RECORDS = (): Record<CloudKind, Array<Record<string, any>>> => ({
   business: [],
   sale: [],
@@ -221,17 +226,19 @@ export function buildCloudSnapshot(input: CloudSnapshotInput): CloudSnapshot {
     tierId: tier ? tier.id : 'none',
     revision: input.revision,
     updatedAt: Date.now(),
+    // Every record type is sent in full, oldest to newest. Only audit history
+    // is shortened in the cloud copy; the device copy stays complete.
     records: {
-      business: input.businesses,
-      sale: input.sales,
-      product: input.products,
-      customer: input.customers,
-      debt: input.debtEntries,
-      expense: input.expenditures,
-      user: input.users,
-      audit: pruneCloudAudit(input.auditLogs),
-      transfer: input.transfers,
-      daybook: input.dayBook || [],
+      business: sortByRecordDate(input.businesses),
+      sale: sortByRecordDate(input.sales),
+      product: sortByRecordDate(input.products),
+      customer: sortByRecordDate(input.customers),
+      debt: sortByRecordDate(input.debtEntries),
+      expense: sortByRecordDate(input.expenditures),
+      user: sortByRecordDate(input.users),
+      audit: sortByRecordDate(pruneCloudAudit(input.auditLogs)),
+      transfer: sortByRecordDate(input.transfers),
+      daybook: sortByRecordDate(input.dayBook || []),
     },
   };
 }
@@ -261,7 +268,7 @@ export function mergeCloudRecords<T extends Record<string, any>>(
     }
     if (recordStamp(record) > recordStamp(existing)) byId.set(record.id, record as T);
   });
-  return Array.from(byId.values());
+  return sortByRecordDate(Array.from(byId.values()));
 }
 
 export function mergeCloudSnapshot<T extends Record<string, any>>(
@@ -280,8 +287,8 @@ export type CloudResult<T> =
   | { ok: false; message: string };
 
 const cloudHeaders = (): Record<string, string> => ({
-  apikey: CLOUD_CONFIG.supabaseKey,
-  Authorization: `Bearer ${CLOUD_CONFIG.supabaseKey}`,
+  apikey: CLOUD_CONFIG.cloudKey,
+  Authorization: `Bearer ${CLOUD_CONFIG.cloudKey}`,
   'Content-Type': 'application/json',
 });
 
@@ -291,7 +298,7 @@ export async function pushCloudSnapshot(snapshot: CloudSnapshot): Promise<CloudR
   }
   try {
     const response = await fetch(
-      `${CLOUD_CONFIG.supabaseUrl}/rest/v1/rpc/merge_business_snapshot`,
+      `${CLOUD_CONFIG.cloudBase}/rest/v1/rpc/merge_business_snapshot`,
       {
         method: 'POST',
         headers: cloudHeaders(),
@@ -325,7 +332,7 @@ export async function pullCloudSnapshot(businessId: string): Promise<CloudResult
       limit: '1',
     });
     const response = await fetch(
-      `${CLOUD_CONFIG.supabaseUrl}/rest/v1/businesses?${query.toString()}`,
+      `${CLOUD_CONFIG.cloudBase}/rest/v1/businesses?${query.toString()}`,
       { headers: cloudHeaders() }
     );
     if (!response.ok) {

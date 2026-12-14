@@ -1,4 +1,4 @@
-const CACHE = 'dirms-storebox-v2.2.0';
+const CACHE = 'dirms-storebox-v2.2.1';
 const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

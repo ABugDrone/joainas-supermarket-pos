@@ -9,8 +9,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    // Use the default pool. The threads variant intermittently fails to start
-    // workers on this Windows workspace.
+    // Limited thread workers start reliably on this Windows workspace.
+    pool: 'threads',
+    maxWorkers: 2,
     testTimeout: 20000,
     hookTimeout: 20000,
   },

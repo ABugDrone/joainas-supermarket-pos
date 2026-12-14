@@ -1,5 +1,26 @@
 # DIRMS Storebox — Changelog
 
+## Version 2.2.1 — DIRMS Storebox Cloud Sync correction (2026-12-13)
+
+### Corrected identity
+- Removed the incorrect legacy business name from saved defaults, printer presets, the local schema header and the boot screen. The application identity is DIRMS Storebox everywhere.
+
+### Full-history sync
+- Sync now sends every record type from the oldest entry to the newest, and merged records are stored in the same date order. No record type is left behind.
+- Only the cloud copy of the activity history is trimmed to 30 days. The device keeps the full activity history and every other record indefinitely.
+
+### Hidden connections
+- All external addresses and the cloud access key are now stored encoded in an ignored configuration file. They are decoded only when the app opens a help page or sends a sync request.
+- No address, connection name or request address is shown anywhere in the desktop app, phone app or PWA.
+- Pairing still uses the hidden connection address, so scanning the code continues to open the correct phone app.
+- Sync request methods, record names and payloads are unchanged, so the cloud service still understands every update.
+
+### Verification
+- Type-check clean and 22 test files with 200 tests passing.
+- Added regression checks that fail if a readable address, provider name or old brand returns to the tracked app files.
+- Windows NSIS installer `DIRMS Storebox_2.2.1_x64-setup.exe` is bundled in `bundle/`: 5,693,796 bytes, MD5 `6524b9def3335219900a8f4b95e3dc9e`.
+- Existing app identifier and database filename are unchanged, so shop data is preserved.
+
 ## Version 2.2.0 — DIRMS Storebox Cloud Sync (2026-12-13)
 
 ### Cloud Sync
@@ -12,7 +33,7 @@
 - The admin cloud row stores the tier as one business, two to five businesses or six to ten businesses. An eleventh business is blocked with the same plain message.
 - Staff can only change businesses assigned to them. Admin can work in every business from either device.
 - Activity history stays in full on the device; the shared copy keeps the last 30 days.
-- Cloud settings are placeholders until the annual plan is configured. `supabase/schema.sql` contains the one-row-per-business table, device limit, merge function and 30-day cleanup.
+- Cloud settings are placeholders until the annual plan is configured. `cloud/schema.sql` contains the one-row-per-business table, device limit, merge function and 30-day cleanup.
 
 ### Mobile, PWA and wording
 - Added a web app manifest, service worker, mobile layout rules, DIRMS splash identity and regenerated icons. Android bundle settings use `src-tauri/tauri.mobile.conf.json`; the PWA is hosted on the cloud subdomain.

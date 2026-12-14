@@ -1,4 +1,4 @@
--- DIRMS Storebox v2.2.0 cloud schema. Free tier is sufficient.
+-- DIRMS Storebox v2.2.1 cloud schema. Free tier is sufficient.
 -- One row per business. Only text and numbers are stored; logos stay local.
 
 create extension if not exists pgcrypto;
@@ -130,5 +130,5 @@ $$;
 grant execute on function public.merge_business_snapshot(text, text, text, bigint, jsonb) to authenticated;
 grant execute on function public.cleanup_old_cloud_audit() to authenticated;
 
--- Schedule in the Supabase dashboard (pg_cron), yearly or daily:
+-- Schedule in the cloud dashboard (pg_cron), yearly or daily:
 -- select public.cleanup_old_cloud_audit();

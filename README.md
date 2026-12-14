@@ -1,14 +1,10 @@
 # DIRMS Storebox — POS, Inventory and Cloud Sync
 
-Version 2.2.0 is the Cloud Sync release of DIRMS Storebox. It keeps the complete v2.1.4 feature set, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs, and adds optional annual cloud sync for a phone or PWA.
+Version 2.2.1 is the corrected Cloud Sync release of DIRMS Storebox. It keeps the complete v2.1.4 feature set, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs, and adds optional annual cloud sync for a phone or PWA.
 
 The app remains fully usable offline. Records are saved on the device first, then shared with connected devices when internet is available. POS, Inventory, Inventory Transfer, Customer Ledger, Expenses, staff accounts, audit history, reports and Admin tools all work from the phone or PWA.
 
 A straightforward Point of Sale and Inventory Management System built for supermarkets and coldstores. The unchanged app identifier and database file preserve stocks, sales, customers, users and audit history on upgrade.
-
-![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20PWA-lightgrey.svg)
 
 ## Cloud Sync in this release
 
@@ -18,11 +14,12 @@ A straightforward Point of Sale and Inventory Management System built for superm
 - If stock runs out before a sale syncs, the app records negative stock and marks the item for attention. A later restock clears it.
 - Business tiers are **1**, **2 to 5** and **6 to 10**. Trying to add an eleventh business shows a plain message to contact admin for the right version.
 - Only two admin devices can connect: the computer and the phone that scans the pairing code. A third device is refused.
-- Activity history stays in full on the device. The shared copy keeps only the last 30 days.
+- Every sync carries the full history from the oldest record to the newest, and merged records are read in that same order. All record types stay on the device and in the cloud.
+- Activity history stays in full on the device. Only the shared activity-history copy keeps the last 30 days.
 - A thin seasonal greeting passes across the top from 8 December to 3 January, for three days before and after Ramadan/Eid, and for three days before and after Sallah. The greetings use green text and plain warm wording from Dronebug Technologies and Services.
 - Islamic dates were confirmed from the Fiqh Council of North America calculated calendar and cross-checked for 2026 to 2030. `scripts/refresh-seasonal-dates.mjs` rechecks them each October; local moon sighting can move a date by one day.
 
-Cloud settings are placeholders until the annual plan is configured. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the real project. Apply `supabase/schema.sql` to create the one-row-per-business table, device limit, merge function and 30-day activity cleanup. The PWA is hosted at the subdomain; no address is shown in the app or PWA. Anyone without access is redirected to the product page by the hosted site.
+Cloud settings are supplied by the annual plan in an ignored, encoded configuration file. The app decodes these values only while syncing; no address is shown in the app or PWA. Apply `cloud/schema.sql` to create the one-row-per-business table, device limit, merge function and 30-day activity cleanup. Anyone without access is redirected to the product page by the hosted site.
 
 The Android Tauri bundle uses `src-tauri/tauri.mobile.conf.json`. Building it requires the Android SDK on the build machine; the PWA build is included in the normal web build.
 
@@ -182,9 +179,19 @@ The Android Tauri bundle uses `src-tauri/tauri.mobile.conf.json`. Building it re
 ### Key Benefits:
 - **Offline-First**: Works without internet connection
 - **Fast Performance**: Native desktop application speed
-- **Secure**: Local data storage, no cloud dependency
+- **Secure**: Records stay on this device until optional Cloud Sync is enabled
 - **Customizable**: Adaptable to different business needs
 - **Professional**: Enterprise-grade features at small business scale
+
+## Version History
+
+- **2.2.1** — Corrected the identity to DIRMS Storebox everywhere, moved all external addresses into an ignored encoded configuration file, and made sync carry the full record history from oldest to newest. Sync request methods and payloads are unchanged.
+- **2.2.0** — Added optional annual Cloud Sync, phone/PWA access, pairing code, two-device limit, business tiers, negative-stock handling, 30-day cloud activity history and seasonal greetings.
+- **2.1.4** — Added Day Book with draft and Admin approval, plus offline daily, weekly, monthly, quarterly, yearly and full business packs.
+- **2.1.3** — Added piece-based carton valuation, F11 Analytics and F12 Admin navigation, and clickable POS rows.
+- **2.1.2** — Added multi-business workspaces, inventory transfers, Sales Journal and the trusted clock.
+- **2.1.0** — Added stacked discounts, box-first sale lines and the DIRMS Storebox open-source edition.
+- **1.2.0** — Added two-step setup, guided backup folder selection and light-theme readability fixes.
 
 ## What's New in v1.2.0
 
@@ -221,21 +228,16 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## About
 
 **Developed by**: Dronebug Technologies & Services
-**For**: Dasault 360
+**For**: DIRMS Storebox
 **Head Office**: your own business address
 **Phone / WhatsApp**: your own phone number
 **Purpose**: Modern retail management solution
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/ABugDrone/Small-Business-Sales-and-Inventory-system-Desktop-APP/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/ABugDrone/Small-Business-Sales-and-Inventory-system-Desktop-APP/discussions)
-- **Email**: dronebugtechnologies@gmail.com
-
-## Show Your Support
-
-If this project helps your business, please consider giving it a on GitHub!
+- Email: dronebugtechnologies@gmail.com
+- Phone / WhatsApp: +2347035716349
 
 ---
 
-**Built with for small business success**
+**Built for small business success**

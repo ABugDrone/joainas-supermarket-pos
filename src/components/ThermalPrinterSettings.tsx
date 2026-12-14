@@ -4,6 +4,7 @@ import { ThermalPrinterConfig, UserRole, Product, Category, Capability } from '.
 import { recordAuditLog } from '../utils/storage';
 import { useToast } from './Toast';
 import { BarcodeGenerator } from './BarcodeGenerator';
+import { HIDDEN_LINKS } from '../config/hiddenLinks';
 
 interface ThermalPrinterSettingsProps {
   config: ThermalPrinterConfig;
@@ -38,10 +39,8 @@ export const ThermalPrinterSettings: React.FC<ThermalPrinterSettingsProps> = ({
       'Joainas Supermarket & Coldstore',
       'Alhaji Rabiu Global Entreprises',
       'Rabiu Entreprises',
-      'Kingzzy Akamelu Resources',
       'DIRMS Store',
       'DIRMS StoreBox PRO',
-      'DIRMS Storebox',
       'DIRMS Storebox',
       '',
     ];
@@ -56,6 +55,10 @@ export const ThermalPrinterSettings: React.FC<ThermalPrinterSettingsProps> = ({
   const [showScannerGuide, setShowScannerGuide] = React.useState(false);
   const [scannerTest, setScannerTest] = React.useState<{ captured: string; ok: boolean } | null>(null);
   const scannerTestRef = React.useRef<{ captured: string; ok: boolean } | null>(null);
+
+  const openHiddenLink = (address: string) => {
+    if (address) window.open(address, '_blank', 'noopener,noreferrer');
+  };
 
   // Live scanner test: listens for the fast burst of keypresses that a USB
   // handheld scanner "types" (barcode digits then Enter) and shows the result.
@@ -202,9 +205,9 @@ export const ThermalPrinterSettings: React.FC<ThermalPrinterSettingsProps> = ({
               <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3 mt-2">
                 <h4 className="font-black text-white text-[12px] mb-1">Download Links & Videos</h4>
                 <div className="space-y-1 text-[11px]">
-                  <p>• Driver download: <a href="https://www.xprintertech.com/download" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline inline-flex items-center gap-1">xprintertech.com/download <ExternalLink className="w-3 h-3" /></a></p>
-                  <p>• Video guide: <a href="https://www.youtube.com/watch?v=1ossLw4O6uE" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline inline-flex items-center gap-1">How to Install Xprinter Driver on Windows 10 <ExternalLink className="w-3 h-3" /></a></p>
-                  <p>• Full manual: <a href="https://www.monitorpos.co.uk/thermal-printer-support" target="_blank" rel="noreferrer" className="text-cyan-400 hover:underline inline-flex items-center gap-1">monitorpos.co.uk/thermal-printer-support <ExternalLink className="w-3 h-3" /></a></p>
+                  <p>• Driver download: <button type="button" onClick={() => openHiddenLink(HIDDEN_LINKS.printerDriver)} className="text-cyan-400 hover:underline inline-flex items-center gap-1">Open driver download <ExternalLink className="w-3 h-3" /></button></p>
+                  <p>• Video guide: <button type="button" onClick={() => openHiddenLink(HIDDEN_LINKS.printerVideo)} className="text-cyan-400 hover:underline inline-flex items-center gap-1">Open installation guide <ExternalLink className="w-3 h-3" /></button></p>
+                  <p>• Full manual: <button type="button" onClick={() => openHiddenLink(HIDDEN_LINKS.printerManual)} className="text-cyan-400 hover:underline inline-flex items-center gap-1">Open printer manual <ExternalLink className="w-3 h-3" /></button></p>
                 </div>
               </div>
             </div>
@@ -522,8 +525,8 @@ export const ThermalPrinterSettings: React.FC<ThermalPrinterSettingsProps> = ({
                 <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-3 mt-2">
                   <h4 className="font-black text-white text-[12px] mb-1">Helpful Links</h4>
                   <div className="space-y-1 text-[11px]">
-                    <p>• Windows barcode scanner setup: <a href="https://individualpos.zendesk.com/hc/en-us/articles/231335388" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline inline-flex items-center gap-1">Install Handheld Barcode Scanner (Windows 10+) <ExternalLink className="w-3 h-3" /></a></p>
-                    <p>• Supported POS scanners: <a href="https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/pos-device-support" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline inline-flex items-center gap-1">Microsoft POS Device Support <ExternalLink className="w-3 h-3" /></a></p>
+                    <p>• Windows barcode scanner setup: <button type="button" onClick={() => openHiddenLink(HIDDEN_LINKS.scannerSetup)} className="text-indigo-400 hover:underline inline-flex items-center gap-1">Open scanner setup guide <ExternalLink className="w-3 h-3" /></button></p>
+                    <p>• Supported POS scanners: <button type="button" onClick={() => openHiddenLink(HIDDEN_LINKS.scannerSupport)} className="text-indigo-400 hover:underline inline-flex items-center gap-1">Open supported devices guide <ExternalLink className="w-3 h-3" /></button></p>
                   </div>
                 </div>
               </div>

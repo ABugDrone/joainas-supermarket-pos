@@ -1,15 +1,17 @@
-// DIRMS Storebox v2.2.0 — Cloud Sync edition.
+// DIRMS Storebox v2.2.1 — Cloud Sync edition.
 // DIRMS = DroneBug Inventory & Records Management System.
 // Built on the complete v2.1.4 feature line: multi-business workspaces,
 // trusted clock, installment ledger, service units, box-first sale lines,
 // discounts, Day Book, Sales Journal, F-key navigation and offline packs.
-// v2.2.0 adds optional annual cloud sync, tiered business limits,
+// v2.2.1 keeps optional annual cloud sync, tiered business limits,
 // two trusted admin devices, mobile/PWA access and seasonal greetings.
+
+import { HIDDEN_LINKS } from './hiddenLinks';
 
 export const EDITION = {
   appName: 'DIRMS Storebox',
   shortName: 'DIRMS Storebox',
-  version: '2.2.0',
+  version: '2.2.1',
   editionLabel: 'Cloud Sync',
   isOpenSource: false,
   defaultThemeId: 'storebox-white' as const,
@@ -22,7 +24,7 @@ export const EDITION = {
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
   supportWhatsAppDisplay: '+2347035716349',
-  supportFacebook: 'https://web.facebook.com/azeez.yun',
+  supportFacebook: HIDDEN_LINKS.supportPage,
 } as const;
 
 export const BRAND_EXPANSION = 'DroneBug Inventory & Records Management System';
@@ -46,13 +48,22 @@ export function isThemeAvailable(_themeId: string): boolean {
   return true;
 }
 
-export const gmailComposeUrl = (subject: string, body: string) =>
-  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-    EDITION.supportEmail
-  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export const gmailComposeUrl = (subject: string, body: string) => {
+  const base = HIDDEN_LINKS.mailCompose;
+  if (!base) return `mailto:${EDITION.supportEmail}`;
+  const params = new URLSearchParams({
+    to: EDITION.supportEmail,
+    su: subject,
+    body,
+  });
+  return `${base}${base.includes('?') ? '&' : '?'}${params.toString()}`;
+};
 
-export const whatsappDmUrl = (text: string) =>
-  `https://wa.me/${EDITION.supportWhatsAppNumber}?text=${encodeURIComponent(text)}`;
+export const whatsappDmUrl = (text: string) => {
+  const base = HIDDEN_LINKS.whatsappCompose;
+  if (!base) return `sms:${EDITION.supportWhatsAppNumber}`;
+  return `${base}${base.includes('?') ? '&' : '?'}text=${encodeURIComponent(text)}`;
+};
 
 export const premiumInquiryText = (feature: string) =>
   `Hello, I am using ${EDITION.shortName} v${EDITION.version} (${EDITION.editionLabel}) and need help with "${feature}". Please assist.`;

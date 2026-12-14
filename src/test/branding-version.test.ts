@@ -20,10 +20,10 @@ const NEW_ADDRESS =
   '';
 const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.2.0 Cloud Sync build`, () => {
-  test('release is 2.2.0 everywhere', () => {
-    expect(EDITION.version).toBe('2.2.0');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.2.0');
+describe(`${NEW_NAME} 2.2.1 Cloud Sync build`, () => {
+  test('release is 2.2.1 everywhere', () => {
+    expect(EDITION.version).toBe('2.2.1');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.2.1');
     expect(DEVELOPER_INFO.appVersion).toContain('Cloud Sync');
   });
 
@@ -102,10 +102,16 @@ describe(`${NEW_NAME} 2.2.0 Cloud Sync build`, () => {
       'src/components/LoginModal.tsx',
       'src/components/AdminRecoveryModal.tsx',
       'src/components/ThemeSelectorModal.tsx',
+      'src/components/ThermalPrinterSettings.tsx',
+      'src/utils/storage.ts',
+      'src/db/sqlite_schema.sql',
     ].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n');
 
+    const oldBrandOne = ['King', 'zzy'].join('');
+    const oldBrandTwo = ['Ak', 'elu'].join('');
     expect(uiFiles).not.toContain('STOREBOX WHITE');
-    expect(uiFiles).not.toContain('DIRMS AKAMELU RESOURCES TERMINAL');
+    expect(uiFiles).not.toContain(oldBrandOne);
+    expect(uiFiles).not.toContain(oldBrandTwo);
     expect(uiFiles).not.toContain('Tauri bundle');
     expect(uiFiles).not.toContain('Vite');
     expect(uiFiles).not.toContain('SQL code');
@@ -118,6 +124,29 @@ describe(`${NEW_NAME} 2.2.0 Cloud Sync build`, () => {
       'utf8'
     );
     expect(exporter).toContain('dasault_360_');
+  });
+
+  test('external addresses are hidden from the app and tracked source', () => {
+    const files = [
+      'src/config/cloudSync.ts',
+      'src/config/edition.ts',
+      'src/config/hiddenLinks.ts',
+      'src/utils/cloudSync.ts',
+      'src/components/CloudSyncPanel.tsx',
+      'src/components/DeveloperModal.tsx',
+      'src/components/PremiumLock.tsx',
+      'src/components/ThemeSelectorModal.tsx',
+      'src/components/ThermalPrinterSettings.tsx',
+      'scripts/refresh-seasonal-dates.mjs',
+      'src-tauri/tauri.conf.json',
+      'src-tauri/tauri.mobile.conf.json',
+    ].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n');
+
+    const readableAddressPrefix = ['http', 's://'].join('');
+    const providerName = ['Super', 'base'].join('');
+    expect(files).not.toContain(readableAddressPrefix);
+    expect(files).not.toContain(providerName);
+    expect(files).not.toContain(providerName.toLowerCase());
   });
 
   test('Reports uses the Sales Journal name and F1 opens the Dashboard', () => {

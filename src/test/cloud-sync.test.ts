@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import {
   BUSINESS_LIMIT_MESSAGE,
   MAX_BUSINESSES,
+  buildCloudSnapshot,
   canAddBusiness,
   createCloudPairing,
   consumeCloudPairing,
@@ -63,6 +64,12 @@ describe('merge without overwriting', () => {
     const remote = [{ id: 'e1', cloudDeleted: true, timestamp: 200 }];
     expect(mergeCloudRecords(local, remote).map((r) => r.id)).toEqual(['e2']);
   });
+
+  test('merged history is ordered by date, oldest first', () => {
+    const local = [{ id: 's2', timestamp: 300 }, { id: 's1', timestamp: 100 }];
+    const remote = [{ id: 's3', timestamp: 200 }];
+    expect(mergeCloudRecords(local, remote).map((r) => r.id)).toEqual(['s1', 's3', 's2']);
+  });
 });
 
 describe('negative stock and audit retention', () => {
@@ -79,6 +86,46 @@ describe('negative stock and audit retention', () => {
       { id: 'new', timestamp: now - 1000 },
     ];
     expect(pruneCloudAudit(logs).map((l) => l.id)).toEqual(['new']);
+  });
+
+  test('a snapshot keeps every record type but prunes only cloud audit history', () => {
+    const now = Date.now();
+    const snapshot = buildCloudSnapshot({
+      businessId: 'shop-1',
+      businesses: [{ id: 'shop-1', timestamp: 100 }],
+      sales: [
+        { id: 's2', timestamp: 300 },
+        { id: 's1', timestamp: 200 },
+        { id: 's0', timestamp: 100 },
+      ],
+      products: [{ id: 'p1', timestamp: 200 }],
+      customers: [{ id: 'c1', timestamp: 200 }],
+      debtEntries: [{ id: 'd1', timestamp: 200 }],
+      expenditures: [{ id: 'x1', timestamp: 200 }],
+      users: [{ id: 'u1', timestamp: 200 }],
+      auditLogs: [
+        { id: 'old', timestamp: now - 31 * 24 * 60 * 60 * 1000 },
+        { id: 'new', timestamp: now - 1000 },
+      ],
+      transfers: [{ id: 't1', timestamp: 200 }],
+      dayBook: [{ id: 'b1', timestamp: 200 }],
+      revision: 1,
+    });
+
+    expect(snapshot.records.sale.map((sale) => sale.id)).toEqual(['s0', 's1', 's2']);
+    expect(snapshot.records.audit.map((log) => log.id)).toEqual(['new']);
+    expect(Object.keys(snapshot.records).sort()).toEqual([
+      'audit',
+      'business',
+      'customer',
+      'daybook',
+      'debt',
+      'expense',
+      'product',
+      'sale',
+      'transfer',
+      'user',
+    ]);
   });
 });
 

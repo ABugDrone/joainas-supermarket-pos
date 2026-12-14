@@ -59,6 +59,7 @@ import {
   getActiveBusinessId,
   getBusinessSummaries,
   loadInventoryTransfers,
+  saveInventoryTransfers,
   addBusiness,
   addBusinessesFromCloud,
   switchBusiness,
@@ -68,6 +69,7 @@ import {
   transferStockToBusiness,
   resetBusinessData,
   loadAuditLogs,
+  saveAuditLogs,
   loadDayBook,
   saveDayBook,
 } from './utils/storage';
@@ -934,6 +936,7 @@ function MainAppContent() {
         const mergedExpenses = mergeCloudRecords(loadExpenditures(), remote.expense);
         const mergedUsers = mergeCloudRecords(loadUsers(), remote.user);
         const mergedTransfers = mergeCloudRecords(loadInventoryTransfers(), remote.transfer);
+        const mergedAudit = mergeCloudRecords(loadAuditLogs(), remote.audit);
         const mergedDayBook = mergeCloudRecords(loadDayBook(), remote.daybook);
 
         saveProducts(mergedProducts);
@@ -942,6 +945,9 @@ function MainAppContent() {
         saveDebtEntries(mergedDebts);
         saveExpenditures(mergedExpenses);
         saveUsers(mergedUsers);
+        await saveInventoryTransfers(mergedTransfers);
+        // Local audit history stays complete; only the cloud copy is 30 days.
+        saveAuditLogs(mergedAudit);
         saveDayBook(mergedDayBook);
 
         setProducts([...mergedProducts]);
