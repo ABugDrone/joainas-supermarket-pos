@@ -31,6 +31,11 @@ jobs:
       - name: Set up Android
         uses: android-actions/setup-android@v3
 
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;26.1.10909125"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+
       - name: Set up Rust targets
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -40,7 +45,7 @@ jobs:
         run: npm ci
 
       - name: Initialize Android project
-        run: npm run tauri -- android init
+        run: npx tauri android init --ci
 
       - name: Build Android app
         env:
@@ -48,6 +53,7 @@ jobs:
           VITE_HIDDEN_CLOUD_BASE: ${{ secrets.VITE_HIDDEN_CLOUD_BASE }}
           VITE_HIDDEN_CLOUD_KEY: ${{ secrets.VITE_HIDDEN_CLOUD_KEY }}
           VITE_HIDDEN_PAIRING_HOME: ${{ secrets.VITE_HIDDEN_PAIRING_HOME }}
+          VITE_HIDDEN_PRODUCT_HOME: ${{ secrets.VITE_HIDDEN_PRODUCT_HOME }}
           VITE_HIDDEN_ANDROID_DOWNLOAD: ${{ secrets.VITE_HIDDEN_ANDROID_DOWNLOAD }}
           VITE_HIDDEN_PWA_INSTALL: ${{ secrets.VITE_HIDDEN_PWA_INSTALL }}
           VITE_HIDDEN_BUNDLE_TIER: ${{ secrets.VITE_HIDDEN_BUNDLE_TIER }}
@@ -59,10 +65,18 @@ jobs:
           VITE_HIDDEN_SUPPORT_PAGE: ${{ secrets.VITE_HIDDEN_SUPPORT_PAGE }}
           VITE_HIDDEN_MAIL_COMPOSE: ${{ secrets.VITE_HIDDEN_MAIL_COMPOSE }}
           VITE_HIDDEN_WHATSAPP_COMPOSE: ${{ secrets.VITE_HIDDEN_WHATSAPP_COMPOSE }}
-        run: npm run tauri -- android build
+          VITE_HIDDEN_PRINTER_DRIVER: ${{ secrets.VITE_HIDDEN_PRINTER_DRIVER }}
+          VITE_HIDDEN_PRINTER_VIDEO: ${{ secrets.VITE_HIDDEN_PRINTER_VIDEO }}
+          VITE_HIDDEN_PRINTER_MANUAL: ${{ secrets.VITE_HIDDEN_PRINTER_MANUAL }}
+          VITE_HIDDEN_SCANNER_SETUP: ${{ secrets.VITE_HIDDEN_SCANNER_SETUP }}
+          VITE_HIDDEN_SCANNER_SUPPORT: ${{ secrets.VITE_HIDDEN_SCANNER_SUPPORT }}
+        run: npx tauri android build --apk
 
       - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
-          files: src-tauri/target/android/release/bundle/**/*.apk
+          files: |
+            src-tauri/target/android/release/bundle/**/*.apk
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          asset_name: DIRMS-Storebox.apk
           generate_release_notes: true

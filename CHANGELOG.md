@@ -22,7 +22,7 @@
 - Added regression tests for the tier hard limit, device lock and QR connection flow.
 - Type-check clean and 22 test files with 202 tests passing.
 - Windows NSIS installer `DIRMS Storebox_2.3.0_x64-setup.exe` is bundled in `bundle/`: 5,684,685 bytes, MD5 `7bf5c9f52c8b31bb4a485c4b11aec2de`.
-- The Android release workflow passes Tauri commands through npm correctly. The first tagged run failed before compilation; the corrected workflow is pushed on the same release line.
+- The Android release workflow now installs the Android NDK, builds a universal APK with the Tauri CLI directly, and publishes it under the same asset name used by the hidden phone download link. The first two tagged runs failed before compilation; the corrected workflow is pushed on the same release line.
 - Existing app identifier and database filename are unchanged, so shop data is preserved.
 
 ## Version 2.2.1 — DIRMS Storebox Cloud Sync correction (2026-12-13)
