@@ -40,7 +40,7 @@ jobs:
         run: npm ci
 
       - name: Initialize Android project
-        run: npm run tauri android init
+        run: npm run tauri -- android init
 
       - name: Build Android app
         env:
@@ -59,7 +59,7 @@ jobs:
           VITE_HIDDEN_SUPPORT_PAGE: ${{ secrets.VITE_HIDDEN_SUPPORT_PAGE }}
           VITE_HIDDEN_MAIL_COMPOSE: ${{ secrets.VITE_HIDDEN_MAIL_COMPOSE }}
           VITE_HIDDEN_WHATSAPP_COMPOSE: ${{ secrets.VITE_HIDDEN_WHATSAPP_COMPOSE }}
-        run: npm run tauri android build
+        run: npm run tauri -- android build
 
       - name: Publish APK
         uses: softprops/action-gh-release@v2
