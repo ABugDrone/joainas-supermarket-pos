@@ -18,39 +18,74 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 18px;
-        background: #ffffff;
+        gap: 14px;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 35%, #e8fbff 0%, #f8fbff 45%, #ffffff 100%);
         color: #0a0a0a;
         font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
       }
+      #senior-splash::before,
+      #senior-splash::after {
+        content: '';
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 82, 212, 0.16);
+        box-shadow: 0 0 60px rgba(0, 82, 212, 0.10);
+        animation: senior-breathe 3.4s ease-in-out infinite;
+      }
+      #senior-splash::after {
+        width: 620px;
+        height: 620px;
+        animation-delay: 0.8s;
+        opacity: 0.55;
+      }
       #senior-splash .logo {
-        width: 84px;
-        height: 84px;
+        position: relative;
+        width: 96px;
+        height: 96px;
         object-fit: contain;
+        filter: drop-shadow(0 12px 22px rgba(0, 82, 212, 0.22));
+        animation: senior-float 2.8s ease-in-out infinite;
       }
       #senior-splash .title {
+        position: relative;
         font-weight: 800;
-        font-size: 20px;
-        letter-spacing: 0.5px;
+        font-size: 22px;
+        letter-spacing: 0.6px;
         color: #0a0a0a;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
       }
       #senior-splash .subtitle {
+        position: relative;
         font-size: 12px;
-        color: #404040;
-        margin-top: -8px;
+        color: #40566f;
+        letter-spacing: 0.2px;
       }
       #senior-splash .spinner {
-        width: 34px;
-        height: 34px;
-        border: 3px solid #e5e5e5;
-        border-top-color: #0052d4;
-        border-radius: 50%;
-        animation: senior-spin 0.9s linear infinite;
+        position: relative;
+        width: 38px;
+        height: 3px;
+        margin-top: 10px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #0052d4, #22d3ee, #0052d4);
+        background-size: 200% 100%;
+        animation: senior-shine 1.4s linear infinite;
       }
       @keyframes senior-spin {
-        to {
-          transform: rotate(360deg);
-        }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes senior-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes senior-breathe {
+        0%, 100% { transform: scale(0.96); opacity: 0.5; }
+        50% { transform: scale(1.04); opacity: 1; }
+      }
+      @keyframes senior-shine {
+        to { background-position: -200% 0; }
       }
     </style>
   </head>
@@ -59,7 +94,7 @@
       <div id="senior-splash">
         <img src="/logo.png" alt="DIRMS Storebox" class="logo" />
         <div class="title">DIRMS Storebox</div>
-        <div class="subtitle">Dronebug Technologies and Services</div>
+        <div class="subtitle">Inventory and records, ready when you are</div>
         <div class="spinner"></div>
       </div>
     </div>

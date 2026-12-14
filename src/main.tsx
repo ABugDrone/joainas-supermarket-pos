@@ -58,8 +58,15 @@ async function bootstrap() {
   // PWA install on iOS/Android. The desktop bundle keeps working offline
   // without a service worker, so it is registered only in a browser.
   if ('serviceWorker' in navigator && !('__TAURI_INTERNALS__' in window)) {
+    let installPrompt: { prompt: () => Promise<void> } | null = null;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event as unknown as { prompt: () => Promise<void> };
+    });
     window.addEventListener('load', () => {
       void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+      const wantsInstall = new URLSearchParams(window.location.search).has('install');
+      if (wantsInstall && installPrompt) void installPrompt.prompt().catch(() => undefined);
     });
   }
 }

@@ -310,7 +310,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.2.1 DIRMS Storebox Cloud Sync',
+  appVersion: 'v2.3.0 DIRMS Storebox Cloud Sync',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

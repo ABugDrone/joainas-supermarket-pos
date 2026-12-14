@@ -2,7 +2,7 @@
   "name": "DIRMS Storebox Cloud Sync",
   "short_name": "DIRMS Storebox",
   "description": "Offline inventory and sales with Cloud Sync for connected devices.",
-  "start_url": "/",
+  "start_url": "/?install=1",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
@@ -14,6 +14,14 @@
       "sizes": "any",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open DIRMS Storebox",
+      "short_name": "DIRMS Storebox",
+      "description": "Open the saved business app",
+      "url": "/?install=1"
     }
   ]
 }

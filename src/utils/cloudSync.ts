@@ -10,7 +10,8 @@ export type CloudKind =
   | 'user'
   | 'audit'
   | 'transfer'
-  | 'daybook';
+  | 'daybook'
+  | 'device';
 
 export type CloudTierId = 'one' | 'small' | 'medium';
 
@@ -29,17 +30,48 @@ export const CLOUD_TIERS: readonly CloudTier[] = [
 
 export const MAX_BUSINESSES = 10;
 
+export const TIER_BUSINESS_LIMIT: Record<CloudTierId, number> = {
+  one: 1,
+  small: 5,
+  medium: 10,
+};
+
 export function tierForBusinessCount(count: number): CloudTier | null {
   const safe = Math.max(0, Math.floor(Number(count) || 0));
   return CLOUD_TIERS.find((tier) => safe >= tier.min && safe <= tier.max) || null;
 }
 
-export function canAddBusiness(count: number): boolean {
-  return Math.max(0, Math.floor(Number(count) || 0)) < MAX_BUSINESSES;
+export function tierById(id: string): CloudTier {
+  const found = CLOUD_TIERS.find((tier) => tier.id === id);
+  return found || CLOUD_TIERS[0];
+}
+
+export function normaliseTierId(value: string): CloudTierId {
+  return CLOUD_TIERS.some((tier) => tier.id === value) ? (value as CloudTierId) : 'one';
+}
+
+export function currentBundleTier(): CloudTierId {
+  return normaliseTierId(CLOUD_CONFIG.bundleTier);
+}
+
+export function tierBusinessLimit(tierId: CloudTierId = currentBundleTier()): number {
+  return TIER_BUSINESS_LIMIT[tierId];
+}
+
+export function isBusinessCountWithinTier(
+  count: number,
+  tierId: CloudTierId = currentBundleTier()
+): boolean {
+  const safe = Math.max(0, Math.floor(Number(count) || 0));
+  return safe > 0 && safe <= tierBusinessLimit(tierId);
+}
+
+export function canAddBusiness(count: number, tierId: CloudTierId = currentBundleTier()): boolean {
+  return Math.max(0, Math.floor(Number(count) || 0)) < tierBusinessLimit(tierId);
 }
 
 export const BUSINESS_LIMIT_MESSAGE =
-  'Contact admin to upgrade your version before adding another business.';
+  'This plan has reached its business limit. Contact admin to upgrade your version before adding another business.';
 
 export interface CloudChange {
   id: string;
@@ -62,8 +94,11 @@ export interface CloudSnapshot {
 
 const OUTBOX_KEY = 'dirms_cloud_outbox_v2';
 const DEVICES_KEY = 'dirms_cloud_devices_v2';
+const DEVICE_RECORDS_KEY = 'dirms_cloud_device_records_v2';
 const PAIRING_KEY = 'dirms_cloud_pairing_v2';
 const ENABLED_KEY = 'dirms_cloud_enabled_v2';
+const VERIFIED_KEY = 'dirms_cloud_verified_v2';
+const DEVICE_CHANGE_KEY = 'dirms_cloud_device_change_v2';
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -84,6 +119,14 @@ const writeJson = (key: string, value: unknown): void => {
 
 export const isCloudSyncEnabled = (): boolean => readJson<boolean>(ENABLED_KEY, false);
 export const setCloudSyncEnabled = (enabled: boolean): void => writeJson(ENABLED_KEY, enabled);
+
+export const isCloudSyncVerified = (): boolean => readJson<boolean>(VERIFIED_KEY, false);
+export const setCloudSyncVerified = (verified: boolean): void =>
+  writeJson(VERIFIED_KEY, verified);
+
+export const isDeviceChangeRequested = (): boolean => readJson<boolean>(DEVICE_CHANGE_KEY, false);
+export const setDeviceChangeRequested = (requested: boolean): void =>
+  writeJson(DEVICE_CHANGE_KEY, requested);
 
 export const loadCloudOutbox = (): CloudChange[] => readJson<CloudChange[]>(OUTBOX_KEY, []);
 export const saveCloudOutbox = (changes: CloudChange[]): void =>
@@ -116,6 +159,66 @@ export interface CloudDevice {
 
 export const loadCloudDevices = (): CloudDevice[] => readJson<CloudDevice[]>(DEVICES_KEY, []);
 
+export const loadCloudDeviceRecords = (): Array<Record<string, any>> =>
+  readJson<Array<Record<string, any>>>(DEVICE_RECORDS_KEY, []);
+
+export const saveCloudDeviceRecords = (records: Array<Record<string, any>>): void =>
+  writeJson(DEVICE_RECORDS_KEY, records);
+
+export const saveCloudDevices = (devices: CloudDevice[]): void => {
+  writeJson(DEVICES_KEY, devices);
+  const ids = new Set(devices.map((device) => device.id));
+  const kept = loadCloudDeviceRecords().filter((record) => !ids.has(String(record.id)));
+  const active = devices.map((device) => ({
+    ...device,
+    timestamp: device.registeredAt,
+    cloudDeleted: false,
+  }));
+  saveCloudDeviceRecords([...kept, ...active]);
+};
+
+export const hasPairedDevice = (devices: CloudDevice[] = loadCloudDevices()): boolean =>
+  devices.some((device) => device.kind === 'paired');
+
+export const canShowPairing = (devices: CloudDevice[] = loadCloudDevices()): boolean =>
+  !hasPairedDevice(devices) || isDeviceChangeRequested();
+
+/**
+ * Admin clears a lost phone. The computer stays connected. A deletion record is
+ * written into the synced device history so other branches stop offering a new
+ * connection until this admin action has been taken.
+ */
+export function requestDeviceChange(): CloudDevice[] {
+  const current = loadCloudDevices();
+  const computers = current.filter((device) => device.kind === 'computer');
+  if (!computers.length) {
+    computers.push({
+      id: 'this-computer',
+      label: 'This computer',
+      kind: 'computer',
+      registeredAt: Date.now(),
+    });
+  }
+  const now = Date.now();
+  const removed = current
+    .filter((device) => device.kind === 'paired')
+    .map((device) => ({ ...device, timestamp: now, cloudDeleted: true }));
+  const kept = loadCloudDeviceRecords().filter(
+    (record) => !removed.some((item) => item.id === record.id)
+  );
+  saveCloudDeviceRecords([...kept, ...removed]);
+  writeJson(DEVICES_KEY, computers);
+  setDeviceChangeRequested(true);
+  setCloudSyncVerified(false);
+  return computers;
+}
+
+export function completeDeviceChange(devices: CloudDevice[]): void {
+  setDeviceChangeRequested(false);
+  setCloudSyncVerified(false);
+  saveCloudDevices(devices);
+}
+
 export function registerCloudDevice(input: Omit<CloudDevice, 'registeredAt'>): {
   ok: boolean;
   devices: CloudDevice[];
@@ -133,7 +236,7 @@ export function registerCloudDevice(input: Omit<CloudDevice, 'registeredAt'>): {
     };
   }
   const next = [...devices, { ...input, registeredAt: Date.now() }];
-  writeJson(DEVICES_KEY, next);
+  saveCloudDevices(next);
   return { ok: true, devices: next, message: 'Device connected.' };
 }
 
@@ -200,6 +303,7 @@ export const EMPTY_CLOUD_RECORDS = (): Record<CloudKind, Array<Record<string, an
   audit: [],
   transfer: [],
   daybook: [],
+  device: [],
 });
 
 export interface CloudSnapshotInput {
@@ -215,21 +319,31 @@ export interface CloudSnapshotInput {
   auditLogs: Record<string, any>[];
   transfers: Record<string, any>[];
   dayBook?: Record<string, any>[];
+  devices?: Record<string, any>[];
   revision: number;
 }
 
 export function buildCloudSnapshot(input: CloudSnapshotInput): CloudSnapshot {
   const tier = tierForBusinessCount(input.businesses.length);
+  const bundleTier = currentBundleTier();
+  const resolvedTier = tier && TIER_BUSINESS_LIMIT[tier.id] <= tierBusinessLimit(bundleTier)
+    ? tier
+    : tierById(bundleTier);
   return {
     businessId: input.businessId,
     ownerEmail: input.ownerEmail || CLOUD_CONFIG.ownerEmail,
-    tierId: tier ? tier.id : 'none',
+    tierId: resolvedTier.id,
     revision: input.revision,
     updatedAt: Date.now(),
     // Every record type is sent in full, oldest to newest. Only audit history
     // is shortened in the cloud copy; the device copy stays complete.
     records: {
-      business: sortByRecordDate(input.businesses),
+      business: sortByRecordDate(input.businesses).map((business) => ({
+        ...business,
+        bundleTier: bundleTier,
+        branchId: CLOUD_CONFIG.branchId,
+        branchLabel: CLOUD_CONFIG.branchLabel,
+      })),
       sale: sortByRecordDate(input.sales),
       product: sortByRecordDate(input.products),
       customer: sortByRecordDate(input.customers),
@@ -239,6 +353,7 @@ export function buildCloudSnapshot(input: CloudSnapshotInput): CloudSnapshot {
       audit: sortByRecordDate(pruneCloudAudit(input.auditLogs)),
       transfer: sortByRecordDate(input.transfers),
       daybook: sortByRecordDate(input.dayBook || []),
+      device: sortByRecordDate(input.devices || loadCloudDeviceRecords()),
     },
   };
 }
@@ -295,6 +410,9 @@ const cloudHeaders = (): Record<string, string> => ({
 export async function pushCloudSnapshot(snapshot: CloudSnapshot): Promise<CloudResult<number>> {
   if (!isCloudConfigured()) {
     return { ok: false, message: 'Cloud Sync is not set up yet. Your records are safe on this device.' };
+  }
+  if (!isBusinessCountWithinTier(snapshot.records.business.length, currentBundleTier())) {
+    return { ok: false, message: BUSINESS_LIMIT_MESSAGE };
   }
   try {
     const response = await fetch(

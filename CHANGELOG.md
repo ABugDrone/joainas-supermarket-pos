@@ -1,5 +1,29 @@
 # DIRMS Storebox — Changelog
 
+## Version 2.3.0 — DIRMS Storebox connected branches (2026-12-14)
+
+### Phone connection
+- The connection code is now a QR code. It carries the hidden install address for either the Android app or the web app shortcut, so the phone saves the app directly.
+- Added an Android app / web app choice and a plain-language link fallback with open and copy buttons. No address is printed in the app.
+- Once an Admin has verified sync and a phone is connected, the QR code and link controls disappear from every branch. Tech Support can request a device change when a phone is lost, which brings the controls back.
+
+### Branches and plan limits
+- Each bundle has a hidden branch identity and focuses on one business in its area. An Admin can still open every business dashboard from any branch console.
+- Business rows are now hard-limited by the bundle tier in both the app and the cloud row. A 2 to 5 bundle stops at five businesses, a 1-business bundle stops at one, and a 6 to 10 bundle stops at ten. Stock transfer cannot create a row beyond the tier.
+- Connected-device records are now synced, so a new install cannot connect another phone until an Admin requests a device change.
+
+### Identity
+- Regenerated the Windows, Android and iOS icons from the DIRMS logo. The previous Windows icon was still the old custom-build logo.
+- Added a hidden mobile identity configuration and a build step that keeps the desktop name, mobile app name, PWA name, icon and splash screen identical for each bundle.
+- The PWA can now install directly from the hidden shortcut link and offers a home-screen install prompt when opened that way.
+- Removed the old custom-build name from the recovery guide, installation guide, app metadata, receipt print job name and Windows startup message.
+
+### Verification
+- Added regression tests for the tier hard limit, device lock and QR connection flow.
+- Type-check clean and 22 test files with 202 tests passing.
+- Windows NSIS installer `DIRMS Storebox_2.3.0_x64-setup.exe` is bundled in `bundle/`: 5,684,685 bytes, MD5 `7bf5c9f52c8b31bb4a485c4b11aec2de`.
+- Existing app identifier and database filename are unchanged, so shop data is preserved.
+
 ## Version 2.2.1 — DIRMS Storebox Cloud Sync correction (2026-12-13)
 
 ### Corrected identity

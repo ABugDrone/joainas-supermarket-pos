@@ -1,6 +1,6 @@
-// Hidden cloud settings for DIRMS Storebox v2.2.1.
-// Addresses and the access key are encoded in the ignored .env file. The app
-// decodes them only while syncing; no address is shown in the app or the PWA.
+// Hidden cloud settings. Addresses, tier and branch identity are encoded in the
+// ignored .env file. The app decodes them only when needed; no address is shown
+// in the app or the PWA.
 
 import { HIDDEN_LINKS } from './hiddenLinks';
 
@@ -9,6 +9,14 @@ export const CLOUD_CONFIG = {
   cloudBase: HIDDEN_LINKS.cloudBase,
   cloudKey: HIDDEN_LINKS.cloudKey,
   pairingHome: HIDDEN_LINKS.pairingHome,
+  androidDownload: HIDDEN_LINKS.androidDownload,
+  pwaInstall: HIDDEN_LINKS.pwaInstall,
+  bundleTier: HIDDEN_LINKS.bundleTier || 'one',
+  branchId: HIDDEN_LINKS.branchId || 'main-branch',
+  branchLabel: HIDDEN_LINKS.branchLabel || 'Main branch',
+  mobileName: HIDDEN_LINKS.mobileName || 'DIRMS Storebox',
+  mobileShortName: HIDDEN_LINKS.mobileShortName || 'DIRMS Storebox',
+  splashTagline: HIDDEN_LINKS.splashTagline || 'Inventory and records, ready when you are',
   productHome: HIDDEN_LINKS.productHome,
   syncIntervalMs: 30_000,
   auditRetentionDays: 30,

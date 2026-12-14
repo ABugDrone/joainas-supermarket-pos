@@ -198,6 +198,7 @@ interface AdminModuleProps {
   activeBusinessId?: string;
   onSelectiveReset?: (options: ResetOptions) => Promise<void>;
   onCloudSync?: () => void | Promise<void>;
+  onOpenSupport?: () => void;
   syncing?: boolean;
 }
 
@@ -213,6 +214,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
   activeBusinessId = '',
   onSelectiveReset,
   onCloudSync = () => {},
+  onOpenSupport = () => {},
   syncing = false,
 }) => {
   const { showToast } = useToast();
@@ -1580,6 +1582,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
           businesses={businesses}
           activeBusinessId={activeBusinessId}
           onSync={onCloudSync}
+          onOpenSupport={onOpenSupport}
           syncing={syncing}
         />
       )}

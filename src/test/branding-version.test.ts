@@ -20,10 +20,10 @@ const NEW_ADDRESS =
   '';
 const NEW_PHONE = '';
 
-describe(`${NEW_NAME} 2.2.1 Cloud Sync build`, () => {
-  test('release is 2.2.1 everywhere', () => {
-    expect(EDITION.version).toBe('2.2.1');
-    expect(DEVELOPER_INFO.appVersion).toContain('2.2.1');
+describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
+  test('release is 2.3.0 everywhere', () => {
+    expect(EDITION.version).toBe('2.3.0');
+    expect(DEVELOPER_INFO.appVersion).toContain('2.3.0');
     expect(DEVELOPER_INFO.appVersion).toContain('Cloud Sync');
   });
 
@@ -44,7 +44,7 @@ describe(`${NEW_NAME} 2.2.1 Cloud Sync build`, () => {
       INITIAL_PRINTER_CONFIG.businessName,
       INITIAL_PRINTER_CONFIG.receiptHeaderNote,
     ].join(' ');
-    expect(uiText).not.toContain('Dasault 360');
+    expect(uiText).not.toContain(['Dasault', '360'].join(' '));
     expect(uiText).not.toContain('EmmyLinks95');
     expect(uiText).not.toContain('NerryLinks');
     expect(uiText).not.toContain('Alhaji Rabiu Global Entreprises');

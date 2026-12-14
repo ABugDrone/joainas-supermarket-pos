@@ -1,8 +1,9 @@
 import React from 'react';
-import { Mail, Phone, CheckCircle2, X } from 'lucide-react';
+import { Mail, Phone, CheckCircle2, X, Smartphone } from 'lucide-react';
 import { DEVELOPER_INFO } from '../data/initialData';
 import { EDITION } from '../config/edition';
-import { HeaderLogo } from './HeaderLogo';
+import { hasPairedDevice, requestDeviceChange } from '../utils/cloudSync';
+import { useToast } from './Toast';
 
 interface DeveloperModalProps {
   isOpen: boolean;
@@ -10,6 +11,18 @@ interface DeveloperModalProps {
 }
 
 export const DeveloperModal: React.FC<DeveloperModalProps> = ({ isOpen, onClose }) => {
+  const { showToast } = useToast();
+
+  const handleDeviceChange = () => {
+    if (!hasPairedDevice()) {
+      showToast('No connected phone needs replacing.', 'warning');
+      return;
+    }
+    requestDeviceChange();
+    showToast('Device change requested. A new connection code can now be created.', 'success');
+    onClose();
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -84,6 +97,13 @@ export const DeveloperModal: React.FC<DeveloperModalProps> = ({ isOpen, onClose 
               </button>
             </div>
           </div>
+
+          <button
+            onClick={handleDeviceChange}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-2.5 text-sm font-bold text-[var(--accent-color)] hover:bg-[var(--bg-hover)] transition"
+          >
+            <Smartphone className="w-4 h-4" /> Request a device change
+          </button>
 
           <div className="space-y-2.5 text-sm text-[var(--text-secondary)]">
             {[

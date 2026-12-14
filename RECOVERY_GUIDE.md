@@ -1,6 +1,6 @@
-# Dasault 360 — ADMIN Password Recovery Guide (v2.1.4)
+# DIRMS Storebox — ADMIN Password Recovery Guide (v2.3.0)
 
-> **Note for v2.1.4 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Rabiu Entreprises installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
+> **Note for v2.3.0 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing DIRMS Storebox installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
 
 This guide covers the **ADMIN** account only. Staff passwords can be reset by an ADMIN in **Admin → Staff** without this flow.
 

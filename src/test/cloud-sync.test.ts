@@ -4,13 +4,22 @@ import {
   MAX_BUSINESSES,
   buildCloudSnapshot,
   canAddBusiness,
+  canShowPairing,
+  completeDeviceChange,
   createCloudPairing,
   consumeCloudPairing,
+  currentBundleTier,
+  hasPairedDevice,
+  isBusinessCountWithinTier,
+  loadCloudDeviceRecords,
   mergeCloudRecords,
   normalizeNegativeStock,
   pruneCloudAudit,
   recordStamp,
   registerCloudDevice,
+  requestDeviceChange,
+  saveCloudDevices,
+  tierBusinessLimit,
   tierForBusinessCount,
 } from '../utils/cloudSync';
 import { getActiveSeasonalMessage } from '../utils/seasonalMessages';
@@ -27,11 +36,20 @@ describe('cloud sync tiers', () => {
     expect(tierForBusinessCount(11)).toBeNull();
   });
 
-  test('an eleventh business is blocked with the plain upgrade message', () => {
-    expect(canAddBusiness(9)).toBe(true);
-    expect(canAddBusiness(10)).toBe(false);
+  test('each bundle tier is a hard business-row limit', () => {
+    expect(tierBusinessLimit('one')).toBe(1);
+    expect(tierBusinessLimit('small')).toBe(5);
+    expect(tierBusinessLimit('medium')).toBe(10);
     expect(MAX_BUSINESSES).toBe(10);
     expect(BUSINESS_LIMIT_MESSAGE).toContain('Contact admin');
+  });
+
+  test('a 2 to 5 bundle refuses a sixth business row', () => {
+    expect(currentBundleTier()).toBe('small');
+    expect(canAddBusiness(4, 'small')).toBe(true);
+    expect(canAddBusiness(5, 'small')).toBe(false);
+    expect(isBusinessCountWithinTier(5, 'small')).toBe(true);
+    expect(isBusinessCountWithinTier(6, 'small')).toBe(false);
   });
 });
 
@@ -112,6 +130,8 @@ describe('negative stock and audit retention', () => {
       revision: 1,
     });
 
+    expect(snapshot.records.business[0].bundleTier).toBe('small');
+    expect(snapshot.records.business[0].branchId).toBeTruthy();
     expect(snapshot.records.sale.map((sale) => sale.id)).toEqual(['s0', 's1', 's2']);
     expect(snapshot.records.audit.map((log) => log.id)).toEqual(['new']);
     expect(Object.keys(snapshot.records).sort()).toEqual([
@@ -120,6 +140,7 @@ describe('negative stock and audit retention', () => {
       'customer',
       'daybook',
       'debt',
+      'device',
       'expense',
       'product',
       'sale',
@@ -140,6 +161,27 @@ describe('trusted devices and pairing', () => {
     const third = registerCloudDevice({ id: 'other', label: 'Other', kind: 'paired' });
     expect(third.ok).toBe(false);
     expect(third.message).toContain('Contact admin');
+  });
+
+  test('a connected phone hides new pairing until admin requests a device change', () => {
+    saveCloudDevices([{ id: 'pc', label: 'This computer', kind: 'computer', registeredAt: 100 }]);
+    expect(canShowPairing()).toBe(true);
+    registerCloudDevice({ id: 'phone-1', label: 'Phone', kind: 'paired' });
+    expect(hasPairedDevice()).toBe(true);
+    expect(canShowPairing()).toBe(false);
+
+    const records = loadCloudDeviceRecords();
+    expect(records.some((record) => record.id === 'phone-1')).toBe(true);
+
+    const afterRequest = requestDeviceChange();
+    expect(hasPairedDevice(afterRequest)).toBe(false);
+    expect(canShowPairing(afterRequest)).toBe(true);
+    expect(loadCloudDeviceRecords().some((record) => record.cloudDeleted === true)).toBe(true);
+
+    const replacement = registerCloudDevice({ id: 'phone-2', label: 'New phone', kind: 'paired' });
+    completeDeviceChange(replacement.devices);
+    expect(hasPairedDevice()).toBe(true);
+    expect(canShowPairing()).toBe(false);
   });
 
   test('a pairing code carries the business name without a visible address', () => {

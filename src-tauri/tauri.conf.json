@@ -1,7 +1,7 @@
 {
   "productName": "DIRMS Storebox",
   "mainBinaryName": "DIRMS Storebox",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "identifier": "com.dronebug.dirms.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -40,7 +40,7 @@
     "publisher": "Dronebug Technologies and Services",
     "copyright": "Copyright (c) 2026 DIRMS Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
     "category": "Business",
-    "shortDescription": "DIRMS Storebox - Inventory Management System with Cloud Sync (v2.2.1)",
+    "shortDescription": "DIRMS Storebox - Inventory Management System with Cloud Sync (v2.3.0)",
     "windows": {
       "nsis": {
         "installMode": "perMachine"

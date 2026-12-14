@@ -119,11 +119,15 @@ import {
   clearCloudOutbox,
   enqueueCloudChange,
   isCloudSyncEnabled,
+  loadCloudDeviceRecords,
   mergeCloudRecords,
   mergeCloudSnapshot,
   normalizeNegativeStock,
   pullCloudSnapshot,
   pushCloudSnapshot,
+  saveCloudDevices,
+  saveCloudDeviceRecords,
+  setCloudSyncVerified,
   BUSINESS_LIMIT_MESSAGE,
   canAddBusiness,
   recordStamp,
@@ -910,6 +914,7 @@ function MainAppContent() {
         auditLogs: loadAuditLogs(),
         transfers: loadInventoryTransfers(),
         dayBook: loadDayBook(),
+        devices: loadCloudDeviceRecords(),
         revision: Date.now(),
       });
 
@@ -938,6 +943,20 @@ function MainAppContent() {
         const mergedTransfers = mergeCloudRecords(loadInventoryTransfers(), remote.transfer);
         const mergedAudit = mergeCloudRecords(loadAuditLogs(), remote.audit);
         const mergedDayBook = mergeCloudRecords(loadDayBook(), remote.daybook);
+        const mergedDeviceRecords = mergeCloudRecords(loadCloudDeviceRecords(), remote.device || []);
+        const activeDevices = mergedDeviceRecords
+          .filter(
+            (record) =>
+              record.cloudDeleted !== true &&
+              (record.kind === 'computer' || record.kind === 'paired') &&
+              typeof record.id === 'string'
+          )
+          .map((record) => ({
+            id: String(record.id),
+            label: String(record.label || 'Connected device'),
+            kind: record.kind as 'computer' | 'paired',
+            registeredAt: Number(record.registeredAt || record.timestamp || 0),
+          }));
 
         saveProducts(mergedProducts);
         saveSales(mergedSales);
@@ -949,6 +968,8 @@ function MainAppContent() {
         // Local audit history stays complete; only the cloud copy is 30 days.
         saveAuditLogs(mergedAudit);
         saveDayBook(mergedDayBook);
+        saveCloudDeviceRecords(mergedDeviceRecords);
+        saveCloudDevices(activeDevices);
 
         setProducts([...mergedProducts]);
         setSales([...mergedSales]);
@@ -963,6 +984,7 @@ function MainAppContent() {
       }
 
       clearCloudOutbox();
+      setCloudSyncVerified(true);
       if (!quiet) showToast('Everything is up to date on every device.', 'success');
     } finally {
       setSyncing(false);
@@ -1276,6 +1298,7 @@ function MainAppContent() {
           onUpdateUsers={handleUpdateUsers}
           onSelectiveReset={(options) => handleSelectiveReset(options)}
           onCloudSync={() => void runCloudSync(false)}
+          onOpenSupport={() => setIsDevModalOpen(true)}
           syncing={syncing}
           onCategoriesChange={(cats) => {
             setCategories(cats);

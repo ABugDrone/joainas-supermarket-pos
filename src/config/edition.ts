@@ -1,9 +1,9 @@
-// DIRMS Storebox v2.2.1 — Cloud Sync edition.
+// DIRMS Storebox v2.3.0 — Cloud Sync edition.
 // DIRMS = DroneBug Inventory & Records Management System.
 // Built on the complete v2.1.4 feature line: multi-business workspaces,
 // trusted clock, installment ledger, service units, box-first sale lines,
 // discounts, Day Book, Sales Journal, F-key navigation and offline packs.
-// v2.2.1 keeps optional annual cloud sync, tiered business limits,
+// v2.3.0 keeps optional annual cloud sync, tiered business limits,
 // two trusted admin devices, mobile/PWA access and seasonal greetings.
 
 import { HIDDEN_LINKS } from './hiddenLinks';
@@ -11,7 +11,7 @@ import { HIDDEN_LINKS } from './hiddenLinks';
 export const EDITION = {
   appName: 'DIRMS Storebox',
   shortName: 'DIRMS Storebox',
-  version: '2.2.1',
+  version: '2.3.0',
   editionLabel: 'Cloud Sync',
   isOpenSource: false,
   defaultThemeId: 'storebox-white' as const,

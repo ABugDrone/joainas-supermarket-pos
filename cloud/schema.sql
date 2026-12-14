@@ -1,4 +1,4 @@
--- DIRMS Storebox v2.2.1 cloud schema. Free tier is sufficient.
+-- DIRMS Storebox v2.3.0 cloud schema. Free tier is sufficient.
 -- One row per business. Only text and numbers are stored; logos stay local.
 
 create extension if not exists pgcrypto;
@@ -58,6 +58,44 @@ drop trigger if exists admin_device_limit on public.admin_devices;
 create trigger admin_device_limit
 before insert on public.admin_devices
 for each row execute function public.enforce_admin_device_limit();
+
+-- A tier bundle owns a fixed number of business rows. A 2-5 bundle can never
+-- be grown to a sixth row, and a 1-business bundle can never be grown to two.
+create or replace function public.enforce_business_tier_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_limit integer;
+  v_count integer;
+begin
+  v_limit := case new.tier_id
+    when 'one' then 1
+    when 'small' then 5
+    when 'medium' then 10
+    else 0
+  end;
+  if v_limit = 0 then
+    raise exception 'This plan has reached its business limit.';
+  end if;
+  select count(*) into v_count
+  from public.businesses
+  where owner_email = new.owner_email
+    and tier_id = new.tier_id
+    and id <> coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid);
+  if v_count >= v_limit then
+    raise exception 'This plan has reached its business limit.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists business_tier_limit on public.businesses;
+create trigger business_tier_limit
+before insert or update of tier_id, business_id, owner_email on public.businesses
+for each row execute function public.enforce_business_tier_limit();
 
 -- Merge a complete snapshot into the business row. Records are keyed by id in
 -- the client, so repeated sends cannot duplicate sales or stock movements.

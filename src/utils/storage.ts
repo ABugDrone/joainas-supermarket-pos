@@ -527,7 +527,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     timestamp: Date.now(),
     version: 1,
     appName: 'DIRMS Storebox',
-    appVersion: '2.2.1',
+    appVersion: '2.3.0',
   };
 }
 

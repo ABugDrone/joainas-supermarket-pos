@@ -1,0 +1,68 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Rust targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Initialize Android project
+        run: npm run tauri android init
+
+      - name: Build Android app
+        env:
+          VITE_HIDDEN_OWNER_EMAIL: ${{ secrets.VITE_HIDDEN_OWNER_EMAIL }}
+          VITE_HIDDEN_CLOUD_BASE: ${{ secrets.VITE_HIDDEN_CLOUD_BASE }}
+          VITE_HIDDEN_CLOUD_KEY: ${{ secrets.VITE_HIDDEN_CLOUD_KEY }}
+          VITE_HIDDEN_PAIRING_HOME: ${{ secrets.VITE_HIDDEN_PAIRING_HOME }}
+          VITE_HIDDEN_ANDROID_DOWNLOAD: ${{ secrets.VITE_HIDDEN_ANDROID_DOWNLOAD }}
+          VITE_HIDDEN_PWA_INSTALL: ${{ secrets.VITE_HIDDEN_PWA_INSTALL }}
+          VITE_HIDDEN_BUNDLE_TIER: ${{ secrets.VITE_HIDDEN_BUNDLE_TIER }}
+          VITE_HIDDEN_BRANCH_ID: ${{ secrets.VITE_HIDDEN_BRANCH_ID }}
+          VITE_HIDDEN_BRANCH_LABEL: ${{ secrets.VITE_HIDDEN_BRANCH_LABEL }}
+          VITE_HIDDEN_MOBILE_NAME: ${{ secrets.VITE_HIDDEN_MOBILE_NAME }}
+          VITE_HIDDEN_MOBILE_SHORT_NAME: ${{ secrets.VITE_HIDDEN_MOBILE_SHORT_NAME }}
+          VITE_HIDDEN_SPLASH_TAGLINE: ${{ secrets.VITE_HIDDEN_SPLASH_TAGLINE }}
+          VITE_HIDDEN_SUPPORT_PAGE: ${{ secrets.VITE_HIDDEN_SUPPORT_PAGE }}
+          VITE_HIDDEN_MAIL_COMPOSE: ${{ secrets.VITE_HIDDEN_MAIL_COMPOSE }}
+          VITE_HIDDEN_WHATSAPP_COMPOSE: ${{ secrets.VITE_HIDDEN_WHATSAPP_COMPOSE }}
+        run: npm run tauri android build
+
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/target/android/release/bundle/**/*.apk
+          generate_release_notes: true
