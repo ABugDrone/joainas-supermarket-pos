@@ -52,6 +52,7 @@ import {
 import { ThemeSelectorModal } from './ThemeSelectorModal';
 import { AccessLockedModal } from './AccessLockedModal';
 import { BRAND_EXPANSION, EDITION, UPGRADE_PRICE_LINE } from '../config/edition';
+import { CLOUD_SYNC_AVAILABLE } from '../config/cloudSync';
 
 export type ShellTab =
   | 'dashboard'
@@ -528,16 +529,18 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
 
           {/* Right side of header */}
           <div className="flex items-center gap-3">
-            <button
-              onClick={onCloudSync}
-              title="Update records on every device"
-              aria-label="Update records on every device"
-              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:border-cyan-500 disabled:opacity-50"
-              disabled={syncing}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{syncing ? 'Updating…' : 'Update now'}</span>
-            </button>
+            {CLOUD_SYNC_AVAILABLE && (
+              <button
+                onClick={onCloudSync}
+                title="Update records on every device"
+                aria-label="Update records on every device"
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:border-cyan-500 disabled:opacity-50"
+                disabled={syncing}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{syncing ? 'Updating…' : 'Update now'}</span>
+              </button>
+            )}
             {/* Business switcher — the open business owns all visible records */}
             {businesses.length > 0 && (
               <div className="relative">

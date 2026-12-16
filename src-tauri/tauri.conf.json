@@ -1,6 +1,6 @@
 {
-  "productName": "DIRMS Storebox",
-  "mainBinaryName": "DIRMS Storebox",
+  "productName": "Babaji Enterprise Storebox",
+  "mainBinaryName": "Babaji Enterprise Storebox",
   "version": "2.3.0",
   "identifier": "com.dronebug.dirms.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "DIRMS Storebox",
+        "title": "Babaji Enterprise Storebox",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -38,9 +38,9 @@
       "icons/icon.ico"
     ],
     "publisher": "Dronebug Technologies and Services",
-    "copyright": "Copyright (c) 2026 DIRMS Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
+    "copyright": "Copyright (c) 2026 Babaji Enterprise Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
     "category": "Business",
-    "shortDescription": "DIRMS Storebox - Inventory Management System with Cloud Sync (v2.3.0)",
+    "shortDescription": "Babaji Enterprise Storebox - Inventory Management System with Cloud Sync (v2.3.0)",
     "windows": {
       "nsis": {
         "installMode": "perMachine"

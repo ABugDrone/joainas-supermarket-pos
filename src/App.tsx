@@ -113,7 +113,7 @@ import {
 } from './utils/clockOverride';
 import { useClockGate } from './hooks/useClockGate';
 import { EDITION, requiresLicenseActivation } from './config/edition';
-import { CLOUD_CONFIG } from './config/cloudSync';
+import { CLOUD_CONFIG, CLOUD_SYNC_AVAILABLE } from './config/cloudSync';
 import {
   buildCloudSnapshot,
   clearCloudOutbox,
@@ -897,7 +897,7 @@ function MainAppContent() {
   }, [currentUser, activeTab]);
 
   const runCloudSync = async (quiet = false) => {
-    if (syncing) return;
+    if (!CLOUD_SYNC_AVAILABLE || syncing) return;
     setSyncing(true);
     try {
       const localBusinesses = loadBusinesses();
@@ -992,7 +992,7 @@ function MainAppContent() {
   };
 
   useEffect(() => {
-    if (!isCloudSyncEnabled()) return;
+    if (!CLOUD_SYNC_AVAILABLE || !isCloudSyncEnabled()) return;
     const timer = window.setInterval(() => {
       if (navigator.onLine) void runCloudSync(true);
     }, CLOUD_CONFIG.syncIntervalMs);
@@ -1003,7 +1003,7 @@ function MainAppContent() {
     kind: Parameters<typeof enqueueCloudChange>[0]['kind'],
     record: Record<string, any>
   ) => {
-    if (!isCloudSyncEnabled() || !record || typeof record.id !== 'string') return;
+    if (!CLOUD_SYNC_AVAILABLE || !isCloudSyncEnabled() || !record || typeof record.id !== 'string') return;
     enqueueCloudChange({
       id: `${kind}-${record.id}-${recordStamp(record)}`,
       businessId: getActiveBusinessId(),
@@ -1389,7 +1389,7 @@ export default function App() {
   const [licenseAccepted, setLicenseAcceptedState] = useState<boolean>(() => isLicenseAccepted());
   const [licenseAction, setLicenseAction] = useState<'agree' | 'decline' | null>(null);
 
-  // License key activation gate (DIRMS Storebox edition ONLY).
+  // License key activation gate (Babaji Enterprise Storebox edition ONLY).
   // The free/open-source v2.1.0 build and customized-name bundles never
   // require a license — the gates below short-circuit via
   // requiresLicenseActivation.
@@ -1504,8 +1504,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="DIRMS Storebox" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">DIRMS Storebox</div>
+          <img src="/logo.png" alt="Babaji Enterprise Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Babaji Enterprise Storebox</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Loading…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
@@ -1568,7 +1568,7 @@ export default function App() {
           <div className="w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl p-8 text-center text-slate-200">
             <h3 className="text-lg font-bold text-white mb-2">Agreement Declined</h3>
             <p className="text-sm text-slate-400 mb-6">
-              You must accept the license agreement to use DIRMS Storebox. The app will now close.
+              You must accept the license agreement to use Babaji Enterprise Storebox. The app will now close.
             </p>
             <button
               onClick={() => {
@@ -1654,8 +1654,8 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="DIRMS Storebox" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">DIRMS Storebox</div>
+          <img src="/logo.png" alt="Babaji Enterprise Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Babaji Enterprise Storebox</div>
           <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Checking installation…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>

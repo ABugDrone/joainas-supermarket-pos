@@ -2,7 +2,7 @@
 
 ## Overview
 
-This update rebrands the DIRMS StoreBox PRO desktop application to "Joainas Mart", removes the offline license activation system, implements a depleted-stock sales popup for inventory-authorized users, refines price display logic for single-minimum or single-maximum pricing, fixes a backup-recovery bug that corrupts inventory stock counts when more than five backup JSON files accumulate, and updates to version 2.0.5. The update preserves all existing data across upgrades from any prior version (v1.x, v2.0.x).
+This update rebrands the Babaji Enterprise Storebox desktop application to "Joainas Mart", removes the offline license activation system, implements a depleted-stock sales popup for inventory-authorized users, refines price display logic for single-minimum or single-maximum pricing, fixes a backup-recovery bug that corrupts inventory stock counts when more than five backup JSON files accumulate, and updates to version 2.0.5. The update preserves all existing data across upgrades from any prior version (v1.x, v2.0.x).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ The data layer uses an in-memory cache (`cacheProducts`, `cacheSales`, `cacheCus
 
 ### 1. Branding Rebrand
 
-Update all branding constants and string literals from "DIRMS StoreBox PRO" / "DIRMS" to "Joainas Mart". Copy the logo from `assets/Joainas Mart logo.png` to `public/logo.png` (replacing the existing one). Update all component alt-text and hardcoded brand strings.
+Update all branding constants and string literals from "Babaji Enterprise Storebox" / "Babaji Enterprise Storebox" to "Joainas Mart". Copy the logo from `assets/Joainas Mart logo.png` to `public/logo.png` (replacing the existing one). Update all component alt-text and hardcoded brand strings.
 
 **Files to update for branding:**
 - `src/config/edition.ts` — appName, shortName, version
@@ -181,8 +181,8 @@ interface Product {
 
 ## Correctness Properties
 
-### Property 1: No DIRMS Branding Remnants
-For all branding config files (edition.ts, tauri.conf.json, index.html, metadata.json, package.json), the string "DIRMS" shall not appear in any user-facing value. Exception: the Tauri identifier "com.dronebug.dirms.desktop" is preserved for data directory compatibility (not user-facing).
+### Property 1: No Babaji Enterprise Storebox Branding Remnants
+For all branding config files (edition.ts, tauri.conf.json, index.html, metadata.json, package.json), the string "Babaji Enterprise Storebox" shall not appear in any user-facing value. Exception: the Tauri identifier "com.dronebug.dirms.desktop" is preserved for data directory compatibility (not user-facing).
 **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8**
 
 ### Property 2: ActivationGate Not Rendered

@@ -1,6 +1,6 @@
-# DIRMS Storebox — ADMIN Password Recovery Guide (v2.3.0)
+# Babaji Enterprise Storebox — ADMIN Password Recovery Guide (v2.3.0)
 
-> **Note for v2.3.0 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing DIRMS Storebox installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
+> **Note for v2.3.0 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Babaji Enterprise Storebox installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
 
 This guide covers the **ADMIN** account only. Staff passwords can be reset by an ADMIN in **Admin → Staff** without this flow.
 
@@ -58,7 +58,7 @@ This guide covers the **ADMIN** account only. Staff passwords can be reset by an
 
 - **SQLite (Tauri desktop):** `app_settings` row with key `admin_recovery`.
 - **localStorage (browser/dev fallback):** `senior_citizen_accessories_admin_recovery_v1`.
-- **App data folder:** `%APPDATA%\com.dronebug.dirms.desktop\` (the Tauri identifier is unchanged so existing shops keep their data). The exact DB path is shown in **Admin → Data & Backups** and in `db_path.txt`.
+- **App data folder:** the saved data location shown in **Admin → Data & Backups** and in `db_path.txt`. The app keeps the same saved data location so existing shops keep their records.
 - The vault contains `{ questions: [{ id, question, answerHash }], encryptedPassword, createdAt, updatedAt }`.
 - Answers are bcrypt-hashed. `encryptedPassword` is XOR-obfuscated with the local recovery key and base64-encoded (see `src/utils/recovery.ts`).
 

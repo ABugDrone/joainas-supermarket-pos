@@ -31,14 +31,14 @@ const escapeHtml = (value) => value
   .replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;');
 
-const name = decode(process.env.VITE_HIDDEN_MOBILE_NAME) || 'DIRMS Storebox';
+const name = decode(process.env.VITE_HIDDEN_MOBILE_NAME) || 'Babaji Enterprise Storebox';
 const shortName = decode(process.env.VITE_HIDDEN_MOBILE_SHORT_NAME) || name;
-const tagline = decode(process.env.VITE_HIDDEN_SPLASH_TAGLINE) || 'Inventory and records, ready when you are';
+const tagline = decode(process.env.VITE_HIDDEN_SPLASH_TAGLINE) || 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
 
 const manifest = {
-  name: `${name} Cloud Sync`,
+  name,
   short_name: shortName,
-  description: 'Offline inventory and sales with Cloud Sync for connected devices.',
+  description: 'Offline inventory and sales.',
   start_url: '/?install=1',
   scope: '/',
   display: 'standalone',

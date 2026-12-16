@@ -1,374 +1,194 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import QRCode from 'qrcode';
+import React from 'react';
 import {
+  Building2,
+  Check,
+  Clock3,
   Cloud,
-  RefreshCw,
-  Smartphone,
-  CheckCircle2,
-  LockKeyhole,
-  Link2,
   LifeBuoy,
-  QrCode,
+  Mail,
+  MessageCircle,
+  ShieldCheck,
+  Smartphone,
+  Store,
 } from 'lucide-react';
-import { CLOUD_CONFIG } from '../config/cloudSync';
+import { EDITION, gmailComposeUrl, whatsappDmUrl } from '../config/edition';
 import { openHiddenAddress } from '../config/hiddenLinks';
-import {
-  BUSINESS_LIMIT_MESSAGE,
-  canAddBusiness,
-  canShowPairing,
-  completeDeviceChange,
-  createCloudPairing,
-  currentBundleTier,
-  hasPairedDevice,
-  isCloudSyncEnabled,
-  isCloudSyncVerified,
-  isDeviceChangeRequested,
-  loadCloudDevices,
-  loadCloudOutbox,
-  registerCloudDevice,
-  setCloudSyncEnabled,
-  tierBusinessLimit,
-  tierById,
-  type CloudDevice,
-  type CloudPairing,
-} from '../utils/cloudSync';
-import { EDITION } from '../config/edition';
-import { useToast } from './Toast';
 
 interface CloudSyncPanelProps {
-  businesses: Array<{ id: string; name: string }>;
-  activeBusinessId: string;
-  onSync: () => void | Promise<void>;
+  businesses?: Array<{ id: string; name: string }>;
+  activeBusinessId?: string;
+  onSync?: () => void | Promise<void>;
   onOpenSupport: () => void;
   syncing?: boolean;
 }
 
-const EULA_KEY = 'dirms_cloud_eula_v2';
-type InstallTarget = 'android' | 'pwa';
-
-const withPairToken = (base: string, token: string): string => {
-  if (!base) return '';
-  return `${base}${base.includes('?') ? '&' : '?'}pair=${encodeURIComponent(token)}`;
+type Plan = {
+  id: string;
+  name: string;
+  price: string;
+  period: string;
+  icon: React.ComponentType<{ className?: string }>;
+  summary: string;
+  features: string[];
 };
 
-export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({
-  businesses,
-  activeBusinessId,
-  onSync,
-  onOpenSupport,
-  syncing = false,
-}) => {
-  const { showToast } = useToast();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [enabled, setEnabled] = useState(() => isCloudSyncEnabled());
-  const [accepted, setAccepted] = useState(() => {
-    try {
-      return localStorage.getItem(EULA_KEY) === EDITION.version;
-    } catch {
-      return false;
-    }
-  });
-  const [devices, setDevices] = useState<CloudDevice[]>(() => loadCloudDevices());
-  const [verified, setVerified] = useState(() => isCloudSyncVerified());
-  const [changeRequested, setChangeRequested] = useState(() => isDeviceChangeRequested());
-  const [pairing, setPairing] = useState<CloudPairing | null>(null);
-  const [installTarget, setInstallTarget] = useState<InstallTarget>('android');
-  const [pending, setPending] = useState(() => loadCloudOutbox().length);
+const PLANS: Plan[] = [
+  {
+    id: 'professional',
+    name: 'Professional',
+    price: '₦50,000',
+    period: 'per year',
+    icon: Store,
+    summary: 'One business with cloud sync and one phone for monitoring.',
+    features: ['One business', 'Cloud sync', 'Monitor from one phone, anywhere'],
+  },
+  {
+    id: 'ultimate',
+    name: 'Ultimate',
+    price: '₦75,000',
+    period: 'per year',
+    icon: Building2,
+    summary: 'Two to five branches with cloud sync and one phone for monitoring.',
+    features: [
+      'Two to five business branches',
+      'Cloud sync',
+      'Monitor from one phone, anywhere',
+    ],
+  },
+  {
+    id: 'royal-elite',
+    name: 'Royal Elite',
+    price: '₦100,000',
+    period: 'per year',
+    icon: ShieldCheck,
+    summary: 'Six to ten branches with cloud sync and one phone for monitoring.',
+    features: [
+      'Six to ten business branches',
+      'Cloud sync',
+      'Monitor from one phone, anywhere',
+    ],
+  },
+];
 
-  const businessName = useMemo(() => {
-    const active = businesses.find((b) => b.id === activeBusinessId);
-    return active?.name || EDITION.shortName;
-  }, [businesses, activeBusinessId]);
+export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ onOpenSupport }) => {
+  const requestMessage = (plan: Plan) =>
+    `Hello, I would like to pre-order ${EDITION.shortName} ${plan.name} at ${plan.price}. Please send me the next steps.`;
 
-  const tierId = useMemo(() => currentBundleTier(), []);
-  const tier = useMemo(() => tierById(tierId), [tierId]);
-  const tierLimit = useMemo(() => tierBusinessLimit(tierId), [tierId]);
-  const canAdd = canAddBusiness(businesses.length, tierId);
-  const paired = hasPairedDevice(devices);
-  const showPairing = canShowPairing(devices) || !verified;
-
-  const installBase = installTarget === 'android' ? CLOUD_CONFIG.androidDownload : CLOUD_CONFIG.pwaInstall;
-  const installValue = pairing ? withPairToken(installBase, pairing.token) : '';
-
-  useEffect(() => {
-    setPending(loadCloudOutbox().length);
-    setDevices(loadCloudDevices());
-    setVerified(isCloudSyncVerified());
-    setChangeRequested(isDeviceChangeRequested());
-  }, [enabled, syncing]);
-
-  useEffect(() => {
-    if (!pairing || !installValue || !canvasRef.current) return;
-    void QRCode.toCanvas(canvasRef.current, installValue, {
-      width: 184,
-      margin: 1,
-      color: { dark: '#0f172a', light: '#ffffff' },
-      errorCorrectionLevel: 'M',
-    }).catch(() => {
-      showToast('The connection code could not be drawn. Use the link option below.', 'error');
-    });
-  }, [pairing, installValue, showToast]);
-
-  const handleEnable = () => {
-    if (!accepted) {
-      showToast('Please read and accept the yearly cloud agreement first.', 'warning');
-      return;
-    }
-    setCloudSyncEnabled(true);
-    const result = registerCloudDevice({
-      id: 'this-computer',
-      label: 'This computer',
-      kind: 'computer',
-    });
-    setDevices(result.devices);
-    setEnabled(true);
-    showToast('Cloud Sync is on. This computer is connected.', 'success');
+  const openWhatsApp = (plan: Plan) => {
+    void openHiddenAddress(whatsappDmUrl(requestMessage(plan)));
   };
 
-  const handlePair = () => {
-    const next = createCloudPairing(businessName, 'Phone');
-    setPairing(next);
-    showToast(
-      installTarget === 'android'
-        ? 'Scan this code to save the Android app.'
-        : 'Scan this code to save the web app on the phone.',
-      'success'
-    );
-  };
-
-  const handleConfirmPair = async () => {
-    if (!pairing) return;
-    const result = registerCloudDevice({
-      id: `paired-${pairing.token}`,
-      label: `Phone for ${pairing.businessName}`,
-      kind: 'paired',
-    });
-    if (!result.ok) {
-      showToast(result.message, 'warning');
-      return;
-    }
-    completeDeviceChange(result.devices);
-    setDevices(loadCloudDevices());
-    setChangeRequested(false);
-    setVerified(false);
-    await Promise.resolve(onSync());
-    setDevices(loadCloudDevices());
-    setVerified(isCloudSyncVerified());
-    showToast('Phone connected.', 'success');
-  };
-
-  const handleAccept = (checked: boolean) => {
-    setAccepted(checked);
-    try {
-      if (checked) localStorage.setItem(EULA_KEY, EDITION.version);
-      else localStorage.removeItem(EULA_KEY);
-    } catch {
-      // Acceptance still applies to this session if storage is unavailable.
-    }
-  };
-
-  const handleOpenLink = () => {
-    if (!installValue) return;
-    void openHiddenAddress(installValue);
-  };
-
-  const handleCopyLink = async () => {
-    if (!installValue) return;
-    try {
-      await navigator.clipboard.writeText(installValue);
-      showToast('Download link copied. Send it to the phone.', 'success');
-    } catch {
-      showToast('Copy is not available here. Use the open link option.', 'warning');
-    }
+  const openGmail = (plan: Plan) => {
+    const subject = `${EDITION.shortName} ${plan.name} pre-order`;
+    const body = `${requestMessage(plan)}\n\nThank you.`;
+    void openHiddenAddress(gmailComposeUrl(subject, body));
   };
 
   return (
     <div className="space-y-5 text-[var(--text-primary)]">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <Cloud className="w-4 h-4" /> Cloud Sync
+      <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <div className="grid gap-4 p-5 md:grid-cols-[1.4fr_1fr] md:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 text-lg font-black">
+                <Cloud className="w-5 h-5" /> Cloud Sync
+              </div>
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-500">
+                Coming soon
+              </span>
             </div>
-            <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                enabled
-                  ? 'bg-emerald-500/15 text-emerald-500'
-                  : 'bg-amber-500/15 text-amber-500'
-              }`}
-            >
-              {enabled ? 'On' : 'Off'}
-            </span>
+            <h2 className="mt-3 text-xl font-black leading-tight md:text-2xl">
+              Pre-order the connected setup for your business
+            </h2>
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] md:text-sm">
+              Your app works fully offline today. Cloud Sync is being prepared to keep your records
+              available on your phone and computer. Choose a plan below and send a pre-order request.
+              No payment is taken here.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3 text-[11px] font-bold text-[var(--text-secondary)]">
+              <span className="flex items-center gap-1">
+                <Clock3 className="w-3.5 h-3.5" /> Limited first release
+              </span>
+              <span className="flex items-center gap-1">
+                <Smartphone className="w-3.5 h-3.5" /> Phone monitoring planned
+              </span>
+              <span className="flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> Your records stay yours
+              </span>
+            </div>
           </div>
-          <p className="mt-3 text-xs text-[var(--text-secondary)]">
-            {enabled
-              ? `Records are saved here and shared with connected devices. This console opens in ${CLOUD_CONFIG.branchLabel}.`
-              : 'Turn this on to share records with your phone. The app still works without internet.'}
-          </p>
-          <label className="mt-4 flex items-start gap-2 text-xs text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={accepted}
-              onChange={(e) => handleAccept(e.target.checked)}
-              className="mt-0.5 accent-[var(--accent-color)]"
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-app)] p-3">
+            <img
+              src="/babaji-banner.jpg"
+              alt="Babaji Enterprise"
+              className="mx-auto max-h-40 w-full rounded-lg object-contain"
             />
-            <span>I accept the yearly cloud agreement.</span>
-          </label>
-          {!enabled && (
-            <button
-              onClick={handleEnable}
-              className="mt-3 w-full rounded-lg bg-[var(--accent-color)] px-3 py-2 text-xs font-bold text-white"
-            >
-              Turn on Cloud Sync
-            </button>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-          <div className="text-sm font-bold">Your plan</div>
-          <div className="mt-3 text-2xl font-black">
-            {businesses.length} / {tierLimit}
-          </div>
-          <div className="text-xs text-[var(--text-secondary)]">
-            {tier.label} in this app
-          </div>
-          <div className="mt-3 rounded-lg bg-[var(--bg-app)] px-3 py-2 text-xs">
-            Focus: {businessName}
-          </div>
-          {!canAdd && (
-            <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
-              {BUSINESS_LIMIT_MESSAGE}
-            </div>
-          )}
-          <div className="mt-3 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Waiting to send: {pending}</span>
-            <button
-              onClick={() => void onSync()}
-              disabled={syncing}
-              className="flex items-center gap-1 rounded-lg border border-[var(--border-color)] px-2.5 py-1.5 font-bold disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              {syncing ? 'Updating…' : 'Update now'}
-            </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <Smartphone className="w-4 h-4" /> Connect your phone
-          </div>
-          {showPairing ? (
-            <>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                Scan the code with the phone camera to save the app. The code carries “{businessName}”
-                to the phone. If the camera cannot read it, use the link option.
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => setInstallTarget('android')}
-                  className={`rounded-lg border px-3 py-2 text-xs font-bold ${
-                    installTarget === 'android'
-                      ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white'
-                      : 'border-[var(--border-color)]'
-                  }`}
-                >
-                  Android app
-                </button>
-                <button
-                  onClick={() => setInstallTarget('pwa')}
-                  className={`rounded-lg border px-3 py-2 text-xs font-bold ${
-                    installTarget === 'pwa'
-                      ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white'
-                      : 'border-[var(--border-color)]'
-                  }`}
-                >
-                  Web app shortcut
-                </button>
-              </div>
-              <button
-                onClick={handlePair}
-                className="mt-3 w-full rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-bold"
-              >
-                <span className="inline-flex items-center gap-1">
-                  <QrCode className="w-3.5 h-3.5" /> Create connection code
-                </span>
-              </button>
-              {pairing && (
-                <div className="mt-4 flex flex-col items-center gap-3 rounded-lg bg-white p-3">
-                  <canvas ref={canvasRef} aria-label="Phone connection code" />
-                  <div className="flex w-full flex-col gap-2 sm:flex-row">
-                    <button
-                      onClick={handleOpenLink}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 py-2 text-xs font-bold text-slate-700"
-                    >
-                      <Link2 className="w-3.5 h-3.5" /> Open link
-                    </button>
-                    <button
-                      onClick={() => void handleCopyLink()}
-                      className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-300 px-2 py-2 text-xs font-bold text-slate-700"
-                    >
-                      <Link2 className="w-3.5 h-3.5" /> Copy link
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => void handleConfirmPair()}
-                    disabled={syncing}
-                    className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> I connected my phone
-                  </button>
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {PLANS.map((plan) => {
+          const Icon = plan.icon;
+          return (
+            <article
+              key={plan.id}
+              className="flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2 text-sm font-black">
+                  <Icon className="w-4 h-4 text-[var(--accent-color)]" /> {plan.name}
                 </div>
-              )}
-            </>
-          ) : (
-            <div className="mt-3 space-y-3">
-              <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-3 text-xs text-emerald-500">
-                {paired
-                  ? 'Your phone is connected. The connection code is hidden until a device change is requested.'
-                  : 'Cloud Sync is ready. Connection codes appear here until a phone is connected.'}
+                <span className="rounded-full bg-[var(--bg-app)] px-2 py-1 text-[10px] font-bold text-[var(--text-secondary)]">
+                  {plan.period}
+                </span>
               </div>
-              <button
-                onClick={onOpenSupport}
-                className="flex items-center gap-1 text-xs font-bold text-[var(--accent-color)] hover:underline"
-              >
-                <LifeBuoy className="w-3.5 h-3.5" /> Got any issues? Get help
-              </button>
-            </div>
-          )}
-        </div>
+              <div className="mt-4 text-2xl font-black text-[var(--accent-color)]">{plan.price}</div>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{plan.summary}</p>
+              <ul className="mt-4 flex-1 space-y-2">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2 text-xs">
+                    <Check className="mt-0.5 w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => openWhatsApp(plan)}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-color)] px-3 py-2 text-xs font-bold text-white"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" /> Pre-order on WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openGmail(plan)}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-bold"
+                >
+                  <Mail className="w-3.5 h-3.5" /> Request by Gmail
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </section>
 
-        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <LockKeyhole className="w-4 h-4" /> Connected devices
-          </div>
-          <div className="mt-3 space-y-2">
-            {devices.length === 0 && (
-              <p className="text-xs text-[var(--text-secondary)]">No device is connected yet.</p>
-            )}
-            {devices.map((device) => (
-              <div
-                key={device.id}
-                className="flex items-center justify-between rounded-lg bg-[var(--bg-app)] px-3 py-2 text-xs"
-              >
-                <span>{device.label}</span>
-                <span className="text-emerald-500">Connected</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-[var(--text-secondary)]">
-            Only two devices can manage this business. Once a phone is connected, no other phone can
-            take its place unless an Admin requests a device change.
+      <section className="flex flex-col gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="text-sm font-bold">Need help choosing a plan?</div>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Tell us how many branches you run and we will guide you.
           </p>
-          <button
-            onClick={onOpenSupport}
-            className="mt-3 flex items-center gap-1 text-xs font-bold text-[var(--accent-color)] hover:underline"
-          >
-            <LifeBuoy className="w-3.5 h-3.5" /> Got any issues? Get help
-          </button>
         </div>
-      </div>
+        <button
+          type="button"
+          onClick={onOpenSupport}
+          className="flex items-center justify-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs font-bold"
+        >
+          <LifeBuoy className="w-3.5 h-3.5" /> Got any issues? Get help
+        </button>
+      </section>
     </div>
   );
 };

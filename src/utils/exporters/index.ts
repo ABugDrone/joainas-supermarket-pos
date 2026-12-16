@@ -362,7 +362,7 @@ export function buildDailyPackBytes(
       ['From', window.from || 'Beginning'],
       ['To', window.to],
       ['Receipt Prefix', `${tag}/`],
-      ['Format', 'DIRMS Daily Pack v1'],
+      ['Format', 'Babaji Daily Pack v1'],
     ]
   );
 
@@ -492,7 +492,7 @@ export function toPdfBytes(table: DataTable, subtitle?: string): Uint8Array {
   const pageWidth = doc.internal.pageSize.getWidth();
 
   doc.setFontSize(14);
-  doc.text(`DIRMS Storebox — ${table.title}`, 40, 40);
+  doc.text(`Babaji Enterprise Storebox — ${table.title}`, 40, 40);
   doc.setFontSize(9);
   doc.setTextColor(90);
   doc.text(

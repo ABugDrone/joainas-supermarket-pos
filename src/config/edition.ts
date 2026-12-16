@@ -1,5 +1,5 @@
-// DIRMS Storebox v2.3.0 — Cloud Sync edition.
-// DIRMS = DroneBug Inventory & Records Management System.
+// Babaji Enterprise Storebox v2.3.0 — offline-first business bundle.
+// Cloud Sync is shown as a pre-order promotion until the paid plan is released.
 // Built on the complete v2.1.4 feature line: multi-business workspaces,
 // trusted clock, installment ledger, service units, box-first sale lines,
 // discounts, Day Book, Sales Journal, F-key navigation and offline packs.
@@ -9,8 +9,8 @@
 import { HIDDEN_LINKS } from './hiddenLinks';
 
 export const EDITION = {
-  appName: 'DIRMS Storebox',
-  shortName: 'DIRMS Storebox',
+  appName: 'Babaji Enterprise Storebox',
+  shortName: 'Babaji Enterprise Storebox',
   version: '2.3.0',
   editionLabel: 'Cloud Sync',
   isOpenSource: false,
@@ -20,24 +20,24 @@ export const EDITION = {
   premiumPriceEUR: '',
   premiumPriceNGN: '',
   premiumPriceNote: 'Annual cloud subscription',
-  upgradeTarget: 'a DIRMS Storebox annual cloud plan',
+  upgradeTarget: 'a Babaji Enterprise Storebox annual cloud plan',
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
   supportWhatsAppDisplay: '+2347035716349',
   supportFacebook: HIDDEN_LINKS.supportPage,
 } as const;
 
-export const BRAND_EXPANSION = 'DroneBug Inventory & Records Management System';
+export const BRAND_EXPANSION = 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
 
 /** One identity everywhere: app, backups, receipts, reports and ledger. */
-export const BRANDED_DOCUMENT_NAME = 'DIRMS Storebox';
-export const BRANDED_NAME_LINE = 'DIRMS Storebox';
+export const BRANDED_DOCUMENT_NAME = 'Babaji Enterprise Storebox';
+export const BRANDED_NAME_LINE = 'Babaji Enterprise Storebox';
 export const BRANDED_NICKNAME_LINE = '';
 
 /** Cloud sync is the only paid extra; every app feature stays available. */
 export const UPGRADE_MESSAGE =
-  'Cloud Sync keeps this business up to date on every device. Contact admin for an annual plan.';
-export const UPGRADE_PRICE_LINE = 'Annual cloud subscription';
+  'Cloud Sync is coming soon. Choose a plan on the Cloud Sync page to request a pre-order.';
+export const UPGRADE_PRICE_LINE = 'Annual cloud plan';
 
 /** No license key is required; the annual plan is handled in Cloud Sync. */
 export const LICENSED_APP_NAMES: readonly string[] = [];

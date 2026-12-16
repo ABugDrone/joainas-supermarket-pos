@@ -159,7 +159,7 @@ export const LedgerPaper: React.FC<LedgerPaperProps> = ({ view, id, periodLabel,
         </div>
         <div className="text-right">
           <p className="font-bold">Software Developer Verification:</p>
-          <p className="mt-1 font-semibold">DIRMS Storebox</p>
+          <p className="mt-1 font-semibold">Babaji Enterprise Storebox</p>
           <p>dronebugtechnologies@gmail.com</p>
         </div>
       </div>

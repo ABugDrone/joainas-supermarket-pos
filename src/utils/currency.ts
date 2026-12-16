@@ -9,7 +9,7 @@
 //
 // Persistence mirrors the trusted-clock anchor: in-memory cache, vault
 // (app_settings) + localStorage mirror, hydrated once in initStorage.
-// Changing the setting broadcasts 'dirms-currency' — components subscribe
+// Changing the setting broadcasts 'babaji-currency' — components subscribe
 // via useCurrency() for instant live updates. Historical records keep the
 // code they were stamped with (old rows without one read as NGN), so a
 // currency change never rewrites history.
@@ -29,9 +29,9 @@ export interface CurrencyInfo {
 }
 
 export const DEFAULT_CURRENCY_CODE = 'NGN';
-const LS_KEY = 'dirms_display_currency_v1';
+const LS_KEY = 'babaji_display_currency_v1';
 const DB_KEY = 'display_currency';
-export const CURRENCY_EVENT = 'dirms-currency';
+export const CURRENCY_EVENT = 'babaji-currency';
 
 // ISO-4217 minor units: everything defaults to 2 except these sets.
 const ZERO_DECIMAL = new Set([

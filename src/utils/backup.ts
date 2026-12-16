@@ -4,7 +4,7 @@ import { Category, Product, SaleRecord } from '../types';
  * Legacy backup normalization.
  *
  * Prior releases mixed goods, services and edibles in one flat catalogue and
- * treated the single price as a minimum. DIRMS Storebox treats every inventory
+ * treated the single price as a minimum. Babaji Enterprise Storebox treats every inventory
  * item as a Product, groups categories under the Products root, and treats a
  * legacy single price as a MAXIMUM. An explicit range (min < max, or a tier
  * floor below its ceiling) is preserved because it was deliberate.
@@ -34,9 +34,8 @@ export function isLegacyBackup(payload: BackupPayload | null | undefined): boole
   if (!payload || typeof payload !== 'object') return true;
 
   const name = String(payload.appName ?? payload.app ?? payload.appTitle ?? '').toLowerCase();
-  if (name.includes('dirms') || name.includes('senior citizen') || name.includes('storebox')) {
-    return true;
-  }
+  const oldNames = ['senior citizen'];
+  if (oldNames.some((oldName) => name.includes(oldName))) return true;
 
   const raw = String(payload.appVersion ?? payload.version ?? '');
   if (!raw.trim()) return true;
@@ -184,7 +183,7 @@ export function normalizeLegacyBackup(payload: BackupPayload): BackupPayload {
   result.sales = sales;
   result.version = CURRENT_APP_VERSION;
   result.appVersion = CURRENT_APP_VERSION;
-  result.appName = 'DIRMS Storebox';
+  result.appName = 'Babaji Enterprise Storebox';
   return result;
 }
 

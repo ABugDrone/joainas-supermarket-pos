@@ -288,18 +288,17 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // v2.1.2 full custom build: DIRMS Storebox business
-  // defaults, still fully editable in Hardware Config -> Receipt Printer.
-  // Receipts and statements render these values, not a fixed nickname.
-  storeName: 'DIRMS Storebox',
-  tagline: 'DroneBug Inventory & Records Management System',
-  address: '',
-  phone: '',
-  receiptHeaderNote: 'WELCOME TO DIRMS Storebox',
+  // Babaji Enterprise Storebox defaults. These values are editable in
+  // Hardware Config -> Receipt Printer for each shop installation.
+  storeName: 'Babaji Enterprise Storebox',
+  tagline: 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.',
+  address: 'Shop No. 5 Near Zone A Pallujia Market, Jimeta',
+  phone: '08136292223',
+  receiptHeaderNote: 'WELCOME TO Babaji Enterprise Storebox',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'DIRMS Storebox',
+  businessName: 'Babaji Enterprise Storebox',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -310,7 +309,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.3.0 DIRMS Storebox Cloud Sync',
+  appVersion: 'v2.3.0 Babaji Enterprise Storebox Cloud Sync',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

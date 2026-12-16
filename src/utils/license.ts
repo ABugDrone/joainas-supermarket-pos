@@ -19,8 +19,8 @@
 // The key itself is not stored here — only this hash is used for validation.
 const LICENSE_HASH = '8bfa38aac6a73cfdd5cf48f785ef3ab085fb7496fd5ec03f71d0cdcb9854886f';
 
-const LS_ACTIVATED_KEY = 'dirms_license_activated';
-const LS_ACTIVATED_AT = 'dirms_license_activated_at';
+const LS_ACTIVATED_KEY = 'babaji_license_activated';
+const LS_ACTIVATED_AT = 'babaji_license_activated_at';
 
 /**
  * Compute SHA-256 hex digest of a string using the Web Crypto API.

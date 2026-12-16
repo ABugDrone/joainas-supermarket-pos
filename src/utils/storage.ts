@@ -526,7 +526,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
-    appName: 'DIRMS Storebox',
+    appName: 'Babaji Enterprise Storebox',
     appVersion: '2.3.0',
   };
 }
@@ -2492,8 +2492,8 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.2 DIRMS Storebox upgrade: existing Rabiu / Joainas /
-// DIRMS Storebox installs still hold untouched old-brand defaults in SQLite
+// v2.1.2 Babaji Enterprise Storebox upgrade: existing Rabiu / Joainas /
+// Babaji Enterprise Storebox installs still hold untouched old-brand defaults in SQLite
 // or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
 // customer, sale, user and audit rows are not touched by this migration.
@@ -2502,16 +2502,16 @@ const LEGACY_BRAND_DEFAULTS = [
   'Rabiu Entreprises',
   'Joainas Mart',
   'Joainas Supermarket & Coldstore',
-  'DIRMS Store',
-  'DIRMS StoreBox PRO',
-  'DIRMS Storebox',
+  'Babaji Enterprise Storebox',
+  'Babaji Enterprise Storebox',
+  'Babaji Enterprise Storebox',
 ];
 const LEGACY_ADDRESS_DEFAULTS = [
   'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.',
   'Rabiu Entreprises.',
   'Rabiu Entreprises',
   'Joainas Mart.',
-  'DIRMS Storebox.',
+  'Babaji Enterprise Storebox.',
 ];
 const LEGACY_PHONE_DEFAULTS = ['', '+2348030732220', '+2347035716349', '2347035716349'];
 const LEGACY_TAGLINE_DEFAULTS = [
@@ -2522,7 +2522,7 @@ const LEGACY_HEADER_NOTE_DEFAULTS = [
   'WELCOME TO Alhaji Rabiu Global Entreprises',
   'WELCOME TO Rabiu Entreprises',
   'WELCOME TO Joainas Mart',
-  'WELCOME TO DIRMS Storebox',
+  'WELCOME TO Babaji Enterprise Storebox',
 ];
 export const migrateLegacyBusinessBranding = (): boolean => {
   try {

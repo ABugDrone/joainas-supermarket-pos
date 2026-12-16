@@ -1,4 +1,4 @@
--- DIRMS Storebox v2.3.0 cloud schema. Free tier is sufficient.
+-- Babaji Enterprise Storebox v2.3.0 cloud schema. Free tier is sufficient.
 -- One row per business. Only text and numbers are stored; logos stay local.
 
 create extension if not exists pgcrypto;

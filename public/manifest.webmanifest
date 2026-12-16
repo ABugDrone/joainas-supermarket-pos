@@ -1,7 +1,7 @@
 {
-  "name": "DIRMS Storebox Cloud Sync",
-  "short_name": "DIRMS Storebox",
-  "description": "Offline inventory and sales with Cloud Sync for connected devices.",
+  "name": "Babaji Enterprise Storebox",
+  "short_name": "Babaji Enterprise Storebox",
+  "description": "Offline inventory and sales.",
   "start_url": "/?install=1",
   "scope": "/",
   "display": "standalone",
@@ -18,8 +18,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Open DIRMS Storebox",
-      "short_name": "DIRMS Storebox",
+      "name": "Open Babaji Enterprise Storebox",
+      "short_name": "Babaji Enterprise Storebox",
       "description": "Open the saved business app",
       "url": "/?install=1"
     }

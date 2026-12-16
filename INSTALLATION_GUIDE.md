@@ -1,6 +1,6 @@
-# DIRMS Storebox v2.3.0 — Installation and Upgrade Guide
+# Babaji Enterprise Storebox v2.3.0 — Installation and Upgrade Guide
 
-DIRMS Storebox is a Windows desktop POS and inventory application with optional Cloud Sync. v2.3.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. It keeps the unchanged app identifier and database file, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+Babaji Enterprise Storebox is a Windows desktop POS and inventory application that works completely offline. v2.3.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. Cloud Sync is shown on its page as coming soon with a pre-order request option. It keeps the unchanged app identity and records, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,11 +11,11 @@ DIRMS Storebox is a Windows desktop POS and inventory application with optional 
 
 ## Fresh installation
 
-1. Run **`DIRMS Storebox_2.3.0_x64-setup.exe`**.
+1. Run **`Babaji Enterprise Storebox_2.3.0_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
-3. Launch **DIRMS Storebox** from the Start menu or desktop shortcut.
+3. Launch **Babaji Enterprise Storebox** from the Start menu or desktop shortcut.
 4. On a new install or after upgrading, read the one-time **Software and Cloud Agreement** and tick the box to continue. Then complete the ADMIN setup wizard or sign in. There is **no license key or activation screen**.
-5. Receipt defaults use **DIRMS Storebox** as the business name. Address, phone, tagline, logo and thermal printer settings are left for you to fill in and remain editable in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
+5. Receipt defaults use **Babaji Enterprise Storebox**, the Jimeta address and **08136292223**. For another shop installation, change the business name, address, phone, tagline and logo in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
 6. On the **Dashboard (F1)**, add your business or open the one created from your existing records. You can give each business its own default theme from its dashboard card; leave it on **Use current default** if you want it to follow the theme already selected. Add products in **Inventory (F3)** and start selling at **Sales (F2)** — tap anywhere on a product row to add it to the bill, or use the **+ Add** button. Carton/pack items require **Max / piece**; every carton is converted to pieces and valued at that maximum. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
 7. Open **Reports (F8)** to switch between **Financial Record** and **Sales Journal**. The Sales Journal opens the books on first v2.1.4 launch using the current stock value; from then on every restock and sale appears immediately. Use the quick date buttons (Today, Yesterday, Last 7 Days, This Month) or the Daily, Weekly, Monthly and Interval picker, then **Print / PDF / PNG / CSV** as needed.
 8. To move stock between businesses, open **Transfer Inventory (F4)**. Choose a destination business, a product (or the entire inventory), and transfer pieces, a full product stock, or a quantity. The **Transfer History** subpage lists every move.
@@ -23,11 +23,11 @@ DIRMS Storebox is a Windows desktop POS and inventory application with optional 
 10. In **Admin → Data & Backups**, use **Reset Records** to clear selected record types for one business or all businesses, or to perform a full factory reset. Both paths require typing **RESET**.
 11. **Day Book (F10)** is the notebook for each shop. Tap **Add Entry**, choose a sale or expense, fill in the details and save. The date and time are written once and stay fixed; only an Admin can approve a draft into a real sale or expense.
 12. To sync an offline shop with head office, use **Admin → Data & Backups → Export Pack** on that shop's machine. Choose **Daily (today), Weekly (last 7 days), Monthly (this month), Quarterly (this quarter), Yearly (this year)** or **All records**; the file is named after the business, the chosen period and the exact date/time. Send it by WhatsApp or email. On the head-office machine, open the matching business and choose **Import Pack**. Imported receipts become real sales, stock is reduced by the exact pieces sold, expenses and notebook lines are added, and Sales Journal, Financial Records, Dashboard and Analytics refresh immediately with a visible confirmation banner. Re-importing the same pack adds nothing.
-13. To connect a phone, open **Admin → Cloud Sync**, read and accept the yearly cloud agreement, turn Cloud Sync on, choose the Android app or web app shortcut, then scan the QR code to save the app on the phone. If the camera cannot read the code, use the open or copy link option. After the first verified sync, the code and link controls disappear. Use **Got any issues? Get help** if a phone is lost and needs replacing. The app keeps working offline; every page with syncable records also has an **Update now** button at the top right, and the app updates automatically every 30 seconds while online.
+13. Open **Admin → Cloud Sync** to see the coming-soon pre-order page. Choose Professional, Ultimate or Royal Elite, then send the prepared request by WhatsApp or Gmail. No payment is taken in the app and no phone connection is needed. Use **Got any issues? Get help** if you need advice choosing a plan. The app keeps working offline with no internet connection.
 
 ## Upgrading from v1.x or v2.0.x
 
-Run the new installer directly over the existing installation. **Do not uninstall first** and do not change the installation folder — the data directory is keyed to the unchanged Tauri identifier `com.dronebug.dirms.desktop`.
+Run the new installer directly over the existing installation. **Do not uninstall first** and do not change the installation folder — the app keeps the same saved data location.
 
 On first launch after the upgrade:
 
@@ -73,8 +73,8 @@ No feature is locked in this edition. POS, Inventory, Sales, Customers, Expenses
 - **Printer prints garbage or cuts early** — confirm the correct Windows printer and 58 mm/80 mm width; use a certified XP-80C/XP-58 driver from `hardware-drivers/`.
 - **Data looks empty after an update** — do not reinstall or reset. Exit the app, relaunch once (startup sibling-database merge runs), then use **Restore backup file** with the most recent JSON backup. Check `pos-debug.log` in the database folder for the recovery steps.
 - **Clock warning / FLASHALERT** — normal shutdowns and long closings are no longer treated as tampering; forward time simply advances the trusted anchor. A real **backward** clock move raises a persistent FLASHALERT. Non-admin staff can still sign in and sell, and their sales are tagged for review. An ADMIN login (or **Verify with ADMIN password** on the FLASHALERT) clears the alert and re-anchors the clock. Correcting the Windows date/time first is good practice, but it does not silently clear the alert: the FLASHALERT stays until an ADMIN verifies, so the evidence cannot be erased by simply fixing the clock.
-- **Uninstall** — Windows *Apps & features → DIRMS Storebox → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
+- **Uninstall** — Windows *Apps & features → Babaji Enterprise Storebox → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
 
 ## Distribution contents
 
-`DIRMS Storebox_2.3.0_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.3.0.**
+`Babaji Enterprise Storebox_2.3.0_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.3.0.**

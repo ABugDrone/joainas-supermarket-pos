@@ -24,7 +24,7 @@ const product = (overrides: Partial<Product> = {}): Product => ({
 });
 
 const legacyPayload = () => ({
-  app: 'DIRMS StoreBox PRO',
+  app: 'Babaji Enterprise Storebox',
   version: '1.4.8',
   products: [
     product({ id: 'p1', minPrice: 5000, retailPrice: 5000 }),
@@ -64,7 +64,7 @@ describe('legacy detection', () => {
 
   test('old versions and old app names are legacy', () => {
     expect(isLegacyBackup({ version: '2.0.4', app: 'Joainas Mart' })).toBe(true);
-    expect(isLegacyBackup({ version: '2.0.5', app: 'DIRMS StoreBox PRO' })).toBe(true);
+    expect(isLegacyBackup({ version: '2.0.5', app: 'Senior Citizen Accessories' })).toBe(true);
     expect(isLegacyBackup({})).toBe(true);
   });
 });

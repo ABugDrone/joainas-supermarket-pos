@@ -17,23 +17,23 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
   const terms: { title: string; body: string }[] = [
     {
       title: 'You own your data',
-      body: 'Everything you type into this app — products, customers, sales and reports — belongs to you. Records stay on this device. If you turn on Cloud Sync, they also appear on the phone you connect.',
+      body: 'Everything you type into this app — products, customers, sales and reports — belongs to you. Records stay on this device. This bundle does not send them anywhere.',
     },
     {
       title: 'This app works without internet',
       body: `${EDITION.shortName} works completely offline. You can sell, take inventory and print receipts without the internet.`,
     },
     {
-      title: 'Cloud Sync is optional',
-      body: 'You can turn Cloud Sync on in Admin. It shares your records with your connected devices. You can keep working offline at any time.',
+      title: 'Cloud Sync is coming soon',
+      body: 'The Cloud Sync page shows the coming plans and lets you request a pre-order. It does not connect devices in this bundle.',
     },
     {
-      title: 'Yearly cloud plan',
-      body: 'Cloud Sync has an annual subscription. The price depends on how many businesses you keep in the app. Contact admin for the current price and to upgrade or renew.',
+      title: 'Cloud plan request',
+      body: 'You can request a plan by WhatsApp or Gmail. The request already carries the plan you chose. No payment is taken inside the app.',
     },
     {
-      title: 'Only two connected devices',
-      body: 'One admin computer and one phone can connect to a business. If a device is lost, contact admin to replace it.',
+      title: 'Shop details are editable',
+      body: 'The default shop details are the Jimeta address and the main phone number. Each installation can change them in Hardware Config for its own shop.',
     },
     {
       title: 'One admin is in charge',
@@ -41,11 +41,11 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
     },
     {
       title: 'Activity history',
-      body: 'Activity history stays on the device. The shared copy keeps only the last 30 days.',
+      body: 'Activity history stays on this device.',
     },
     {
-      title: 'Phone security',
-      body: 'The phone app asks for the phone unlock or face/fingerprint check first, then asks for the normal admin sign-in.',
+      title: 'No hidden internet work',
+      body: 'This bundle does not need internet and does not send records in the background.',
     },
     {
       title: 'Backups are your responsibility',

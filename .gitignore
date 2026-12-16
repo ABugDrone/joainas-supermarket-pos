@@ -17,10 +17,20 @@ src-tauri/target/
 
 # Environment variables
 .env
+.supabase-token
+.cloud-config
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Local AI assistant skill folders and lock file
+.agents/
+.claude/
+.kiro/
+skills-lock.json
+tauri-mobile-production.zip
+.playwright-cli/
 
 # IDE files
 .vscode/settings.json

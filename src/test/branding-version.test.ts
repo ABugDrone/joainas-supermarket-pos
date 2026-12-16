@@ -15,10 +15,10 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'DIRMS Storebox';
-const NEW_ADDRESS =
-  '';
-const NEW_PHONE = '';
+const NEW_NAME = 'Babaji Enterprise Storebox';
+const NEW_ADDRESS = 'Shop No. 5 Near Zone A Pallujia Market, Jimeta';
+const NEW_PHONE = '08136292223';
+const NEW_TAGLINE = 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
 
 describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
   test('release is 2.3.0 everywhere', () => {
@@ -34,7 +34,7 @@ describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
     expect(BRANDED_NAME_LINE).toBe(NEW_NAME);
     expect(BRANDED_DOCUMENT_NAME).toBe(NEW_NAME);
     expect(BRANDED_NICKNAME_LINE).toBe('');
-    expect(BRAND_EXPANSION).toBe('DroneBug Inventory & Records Management System');
+    expect(BRAND_EXPANSION).toBe(NEW_TAGLINE);
     const uiText = [
       EDITION.appName,
       EDITION.shortName,
@@ -55,7 +55,7 @@ describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
   test('everything is unlocked with no license activation', () => {
     expect(EDITION.isOpenSource).toBe(false);
     expect(requiresLicenseActivation).toBe(false);
-    expect(UPGRADE_PRICE_LINE).toBe('Annual cloud subscription');
+    expect(UPGRADE_PRICE_LINE).toBe('Annual cloud plan');
     expect(APP_THEMES).toHaveLength(7);
     expect(isThemeAvailable('storebox-white')).toBe(true);
     expect(isThemeAvailable('midnight-black')).toBe(true);
@@ -92,8 +92,8 @@ describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
     );
     expect(eula).toContain('Software and Cloud Agreement');
     expect(eula).toContain('You own your data');
-    expect(eula).toContain('Yearly cloud plan');
-    expect(eula).toContain('Only two connected devices');
+    expect(eula).toContain('Cloud plan request');
+    expect(eula).toContain('Shop details are editable');
   });
 
   test('customer-facing screens hide implementation details and old brands', () => {
@@ -109,6 +109,8 @@ describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
 
     const oldBrandOne = ['King', 'zzy'].join('');
     const oldBrandTwo = ['Ak', 'elu'].join('');
+    const removedBrand = ['DIR', 'MS'].join('');
+    expect(uiFiles).not.toContain(removedBrand);
     expect(uiFiles).not.toContain('STOREBOX WHITE');
     expect(uiFiles).not.toContain(oldBrandOne);
     expect(uiFiles).not.toContain(oldBrandTwo);

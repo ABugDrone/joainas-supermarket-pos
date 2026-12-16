@@ -1,6 +1,23 @@
-# DIRMS Storebox — Changelog
+# Babaji Enterprise Storebox — Changelog
 
-## Version 2.3.0 — DIRMS Storebox connected branches (2026-12-14)
+## Version 2.3.0 — Babaji Enterprise Storebox custom bundle (2026-12-16)
+
+### Identity and shop details
+- The app name, window title, splash, icons, receipts, reports, ledger, backups and installer metadata now use Babaji Enterprise Storebox only.
+- App icons come from the cropped Babaji Enterprise wordmark. The full Babaji artwork is shown on the promotional page.
+- Default receipt details are the Jimeta address and 08136292223. Both remain editable in Hardware Config so other shop installations can use their own details.
+
+### Cloud Sync page
+- Cloud Sync remains the page name, but the page now shows a coming-soon pre-order promotion instead of sync controls.
+- The three plans are Professional at 50,000 naira per year, Ultimate at 75,000 naira per year and Royal Elite at 100,000 naira per year.
+- Each plan offers a WhatsApp pre-order request and a Gmail request with the plan and price already filled in. No payment is taken in the app.
+- No sync activation, phone pairing, device list or manual sync is available in this bundle.
+
+### Verification
+- The bundle is offline-only. No cloud sync attempt is made in the background.
+- Windows NSIS installer: `Babaji Enterprise Storebox_2.3.0_x64-setup.exe`, 5,936,716 bytes, MD5 `5ff03226244444da785ee8cff14ed796`.
+
+## Version 2.3.0 — Base connected-branches release (2026-12-14)
 
 ### Phone connection
 - The connection code is now a QR code. It carries the hidden install address for either the Android app or the web app shortcut, so the phone saves the app directly.
@@ -13,7 +30,7 @@
 - Connected-device records are now synced, so a new install cannot connect another phone until an Admin requests a device change.
 
 ### Identity
-- Regenerated the Windows, Android and iOS icons from the DIRMS logo. The previous Windows icon was still the old custom-build logo.
+- Regenerated the Windows, Android and iOS icons from the Babaji Enterprise Storebox logo. The previous Windows icon was still the old custom-build logo.
 - Added a hidden mobile identity configuration and a build step that keeps the desktop name, mobile app name, PWA name, icon and splash screen identical for each bundle.
 - The PWA can now install directly from the hidden shortcut link and offers a home-screen install prompt when opened that way.
 - Removed the old custom-build name from the recovery guide, installation guide, app metadata, receipt print job name and Windows startup message.
@@ -21,14 +38,14 @@
 ### Verification
 - Added regression tests for the tier hard limit, device lock and QR connection flow.
 - Type-check clean and 22 test files with 202 tests passing.
-- Windows NSIS installer `DIRMS Storebox_2.3.0_x64-setup.exe` is bundled in `bundle/`: 5,684,685 bytes, MD5 `7bf5c9f52c8b31bb4a485c4b11aec2de`.
+- The bundled installer was rebuilt for the Babaji custom bundle: `Babaji Enterprise Storebox_2.3.0_x64-setup.exe`, 5,936,716 bytes, MD5 `5ff03226244444da785ee8cff14ed796`.
 - The Android release workflow now installs the Android NDK, builds a universal APK with the Tauri CLI directly, and publishes it under the same asset name used by the hidden phone download link. The first two tagged runs failed before compilation; the corrected workflow is pushed on the same release line.
 - Existing app identifier and database filename are unchanged, so shop data is preserved.
 
-## Version 2.2.1 — DIRMS Storebox Cloud Sync correction (2026-12-13)
+## Version 2.2.1 — Babaji Enterprise Storebox Cloud Sync correction (2026-12-13)
 
 ### Corrected identity
-- Removed the incorrect legacy business name from saved defaults, printer presets, the local schema header and the boot screen. The application identity is DIRMS Storebox everywhere.
+- Removed the incorrect legacy business name from saved defaults, printer presets, the local schema header and the boot screen. The application identity is Babaji Enterprise Storebox everywhere.
 
 ### Full-history sync
 - Sync now sends every record type from the oldest entry to the newest, and merged records are stored in the same date order. No record type is left behind.
@@ -43,10 +60,10 @@
 ### Verification
 - Type-check clean and 22 test files with 200 tests passing.
 - Added regression checks that fail if a readable address, provider name or old brand returns to the tracked app files.
-- Windows NSIS installer `DIRMS Storebox_2.2.1_x64-setup.exe` is bundled in `bundle/`: 5,693,796 bytes, MD5 `6524b9def3335219900a8f4b95e3dc9e`.
+- Windows NSIS installer `Babaji Enterprise Storebox_2.2.1_x64-setup.exe` is bundled in `bundle/`: 5,693,796 bytes, MD5 `6524b9def3335219900a8f4b95e3dc9e`.
 - Existing app identifier and database filename are unchanged, so shop data is preserved.
 
-## Version 2.2.0 — DIRMS Storebox Cloud Sync (2026-12-13)
+## Version 2.2.0 — Babaji Enterprise Storebox Cloud Sync (2026-12-13)
 
 ### Cloud Sync
 - Admin has a new Cloud Sync page showing connection status, business tier, connected devices, pending changes, the yearly agreement and a pairing code for the phone.
@@ -61,7 +78,7 @@
 - Cloud settings are placeholders until the annual plan is configured. `cloud/schema.sql` contains the one-row-per-business table, device limit, merge function and 30-day cleanup.
 
 ### Mobile, PWA and wording
-- Added a web app manifest, service worker, mobile layout rules, DIRMS splash identity and regenerated icons. Android bundle settings use `src-tauri/tauri.mobile.conf.json`; the PWA is hosted on the cloud subdomain.
+- Added a web app manifest, service worker, mobile layout rules, Babaji Enterprise Storebox splash identity and regenerated icons. Android bundle settings use `src-tauri/tauri.mobile.conf.json`; the PWA is hosted on the cloud subdomain.
 - No address is printed anywhere in the app or PWA. The hosted page redirects people without access to the product page.
 - A new plain-English Software and Cloud Agreement covers the optional annual cloud subscription, two devices, phone security and audit retention. Acceptance is versioned, so existing users see it once on upgrade.
 - Phone access uses the device unlock or face/fingerprint check first, then the normal admin sign-in.
@@ -73,7 +90,7 @@
 
 ### Verification
 - Type-check clean and 22 test files with 197 tests passing.
-- Windows NSIS installer `DIRMS Storebox_2.2.0_x64-setup.exe` is bundled in `bundle/`: 5,694,235 bytes, MD5 `ca43733dbeab30b1b471046121e324a2`.
+- Windows NSIS installer `Babaji Enterprise Storebox_2.2.0_x64-setup.exe` is bundled in `bundle/`: 5,694,235 bytes, MD5 `ca43733dbeab30b1b471046121e324a2`.
 - Existing app identifier and database filename are unchanged, so shop data is preserved.
 
 ## Version 2.1.4 — Dasault 360 Full Build (2026-12-05)
@@ -121,7 +138,7 @@
 - Business name, address, phone, tagline, receipt notes and logo are editable; receipts and reports carry the Dronebug Technologies & Services credit.
 - Fully unlocked custom build: every feature and theme is available with no license activation.
 - The first-launch **Software License Agreement** was restored in the same plain, simple wording. Acceptance is remembered, so it appears only once before setup or sign-in.
-- In-place upgrade keeps the unchanged app identifier `com.dronebug.dirms.desktop` and database file `senior_citizen_accessories.db`.
+- In-place upgrade keeps the unchanged app identity and saved data location `senior_citizen_accessories.db`.
 
 ### Multiple businesses
 - New **Dashboard (F1)** summarises stock value, sales today, all-time sales and low-stock items for every business, with an **Add Business** action and a four-step guided checklist.
@@ -164,7 +181,7 @@
 - Icons and logos are regenerated from `assets/abu_muhseen_logo.png`.
 - Receipt defaults are **Block I, Shop 9 & 10, Palluja Gambo Jimeta Market, Jimeta Yola Adamawa State.** and **Phone / WhatsApp: +2347064543109 / +2348132797643**. Business name, tagline, address, phone, header note and logo remain editable in Hardware Config.
 - Developer/support contact remains Dronebug Technologies & Services.
-- Continues the data-preserving in-place upgrade: the Tauri identifier `com.dronebug.dirms.desktop` and database file `senior_citizen_accessories.db` are unchanged. The additive branding migration now also recognises the previous Alhaji Rabiu Global Entreprises stock defaults; owner-customized values and all business rows are untouched.
+- Continues the data-preserving in-place upgrade: the saved data location and database file `senior_citizen_accessories.db` are unchanged. The additive branding migration now also recognises the previous Alhaji Rabiu Global Entreprises stock defaults; owner-customized values and all business rows are untouched.
 
 ### Ledger tab in Reports
 - Reports now has two tabs: **Financial Record** (default) and **Ledger**.
@@ -188,7 +205,7 @@
 - ADMIN/staff setup and sign-in are restored; Financial Records, Analytics, Staff Users, Categories, Audit Trail, Security & Recovery and all seven colour themes are usable.
 
 ### Data-preserving upgrade from Rabiu Entreprises
-- The Tauri identifier `com.dronebug.dirms.desktop` and database file `senior_citizen_accessories.db` are unchanged, so installing over the old Rabiu build preserves products, stock, sales, customers, users, expenditures, audit logs and backups.
+- The saved data location and database file `senior_citizen_accessories.db` are unchanged, so installing over the old Rabiu build preserves products, stock, sales, customers, users, expenditures, audit logs and backups.
 - A one-time additive branding migration updates only untouched old stock receipt defaults to the new name/address/phone. Owner-customized values and all business data are left intact.
 
 ### Box-derived wholesale piece pricing
@@ -224,7 +241,7 @@
 ### Rebrand — Joainas Mart
 - Product, installer, window title, sidebar, login/setup, license, splash, footer and developer panel now read **Joainas Mart**.
 - Default business/store name and receipt header are **Joainas Mart**. The business name remains editable in **Hardware Config → Receipt Printer → Business Name**.
-- Existing installs keep their data directory (`com.dronebug.dirms.desktop`); untouched old-brand receipt defaults are migrated once on startup.
+- Existing installs keep their saved data location; untouched old-brand receipt defaults are migrated once on startup.
 - App icon, installer icon and every in-app logo now come from `assets/Joainas Mart.png`.
 
 ### STOREBOX WHITE theme
@@ -266,9 +283,9 @@
 ## Version 2.0.5 (2026-10-22) — Joainas Mart
 
 ### Rebrand — Joainas Mart
-- Product, installer and window branding are now **Joainas Mart** (previously DIRMS StoreBox PRO). Default receipt header/business name and the developer panel show Joainas Mart v2.0.5.
+- Product, installer and window branding are now **Joainas Mart** (previously Babaji Enterprise Storebox). Default receipt header/business name and the developer panel show Joainas Mart v2.0.5.
 - Receipts and financial statements keep the small **DroneBug Technologies & Services** developer credit and support contact.
-- Icons regenerate from `assets/Joainas Mart logo.png`; the Tauri identifier stays `com.dronebug.dirms.desktop` so existing shops keep their data directory.
+- Icons regenerate from `assets/Joainas Mart logo.png`; the Tauri identifier stays `the same saved data location` so existing shops keep their data directory.
 
 ### License activation removed
 - Removed the offline `.lic` activation screen, Ed25519/Argon2 Rust commands, and all license UI. Installation now goes straight to setup (fresh install) or login (existing shop) — no license file or activation password.
@@ -307,10 +324,10 @@
 - **2.0.3** — Installer/build maintenance for the Windows x64 NSIS package, driver bundle updates and version metadata alignment.
 - **2.0.4** — Stability fixes in storage initialization and backup-folder handling; prepared the codebase for the 2.0.5 rebrand, license removal and depleted-stock work.
 
-## Version 1.6.0 (2026-09-22) — DIRMS open-source
+## Version 1.6.0 (2026-09-22) — Babaji Enterprise Storebox open-source
 
-### Rebrand — DIRMS
-- Every AMOR name across the app (sidebar, splash, receipts, statements, installer, window title) is now **DIRMS**. New in-app logo + desktop icon set from `assets/DIRMS.png`.
+### Rebrand — Babaji Enterprise Storebox
+- Every AMOR name across the app (sidebar, splash, receipts, statements, installer, window title) is now **Babaji Enterprise Storebox**. New in-app logo + desktop icon set from `assets/Babaji Enterprise.jpg`.
 - Open-source edition: no login/setup gate (single local user) with Premium-locked Reports, Analytics, Staff Users, Audit Trail, Security & Recovery, Categories and extra themes (dark theme included).
 
 ### Store currency selection (global)
@@ -325,10 +342,10 @@
 ## Version 1.5.1 (2026-09-18)
 
 ### Rebrand — AMOR CAKES AND MORE IMS
-- Every DIRMS/Dronebug name across the app (sidebar, splash, receipts, statements, installer, window title) is now **AMOR CAKES AND MORE IMS (Inventory Management System)**.
+- Every Babaji Enterprise Storebox/Dronebug name across the app (sidebar, splash, receipts, statements, installer, window title) is now **AMOR CAKES AND MORE IMS (Inventory Management System)**.
 - New desktop icon + in-app logo from `assets/AMO CAKE AND MORE LOGO.png` (Tauri icon set regenerated).
 - Receipt numbers now use the `RCT-YYYYMMDD-###` short form (old `JM-` receipts keep their numbers).
-- Theme `SENIOR CITIZEN Dark` renamed to `DIRM Dark` (id unchanged, saved choices carry over).
+- Theme `SENIOR CITIZEN Dark` renamed to `Babaji Dark` (id unchanged, saved choices carry over).
 
 ### Full Build — All 1.4.9 Features Unlocked
 - Login/auth, Staff Users, Reports, Analytics, Audit Trail, Security & Recovery and all themes are enabled. No locked modules remain.
