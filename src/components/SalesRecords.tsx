@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileText, Printer, TrendingUp, DollarSign, ShoppingBag, Search, Lock, Eye } from 'lucide-react';
-import { SaleRecord, UserRole, User } from '../types';
+import { SaleRecord, UserRole, User, isCountedSale } from '../types';
 import { formatNaira, recordAuditLog, todayLocal } from '../utils/storage';
 import { useCurrency } from '../hooks/useCurrency';
 import { formatMoney } from '../utils/currency';
@@ -66,9 +66,16 @@ export const SalesRecords: React.FC<SalesRecordsProps> = ({
     });
   }, [sales, isViewerAdmin, currentUser, filterMode, todayStr, singleDate, fromDate, toDate, searchQuery]);
 
+  // Crossed-off evidence receipts remain visible in the table, but their
+  // value belongs to the final settlement receipt. Only count live sales.
+  const countedSales = React.useMemo(
+    () => filteredSales.filter(isCountedSale),
+    [filteredSales]
+  );
+
   const totalRevenue = React.useMemo(() => {
-    return filteredSales.reduce((sum, s) => sum + s.totalAmount, 0);
-  }, [filteredSales]);
+    return countedSales.reduce((sum, s) => sum + s.totalAmount, 0);
+  }, [countedSales]);
 
   // 100 rows per page: the whole history stays searchable, but the DOM never
   // renders thousands of receipt rows at once (the white-screen/stall cause).
@@ -84,12 +91,12 @@ export const SalesRecords: React.FC<SalesRecordsProps> = ({
   }, [filterMode, singleDate, fromDate, toDate, searchQuery]);
 
   const totalAdvancePaid = React.useMemo(() => {
-    return filteredSales.reduce((sum, s) => sum + s.advancePayment, 0);
-  }, [filteredSales]);
+    return countedSales.reduce((sum, s) => sum + s.advancePayment, 0);
+  }, [countedSales]);
 
   const totalOutstanding = React.useMemo(() => {
-    return filteredSales.reduce((sum, s) => sum + s.balanceDue, 0);
-  }, [filteredSales]);
+    return countedSales.reduce((sum, s) => sum + s.balanceDue, 0);
+  }, [countedSales]);
 
   const canAccessSale = (sale: SaleRecord): boolean =>
     isViewerAdmin || sale.cashier === currentUser;
@@ -253,9 +260,9 @@ export const SalesRecords: React.FC<SalesRecordsProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black text-white mt-2">
-            {filteredSales.length} Receipts
+            {countedSales.length} {countedSales.length === 1 ? 'Receipt' : 'Receipts'}
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Completed POS checkouts</span>
+          <span className="text-[10px] text-slate-400 mt-1 block">Sales counted in totals</span>
         </div>
 
         <div className="bg-[#161b22] p-4 rounded-xl border border-[#30363d] shadow-sm">
@@ -323,8 +330,18 @@ export const SalesRecords: React.FC<SalesRecordsProps> = ({
                     title="Click to preview full sale details"
                   >
                     <td className="py-3 px-4 font-bold">
-                      <span className="text-cyan-400 block">{sale.receiptNo}</span>
+                      <span className={`block ${(sale as any).supersededBy ? 'text-slate-500 line-through' : 'text-cyan-400'}`}>{sale.receiptNo}</span>
                       <span className="text-[10px] text-slate-400 font-normal">{sale.date} {sale.time}</span>
+                      {(sale as any).supersededBy && (
+                        <span className="mt-1 inline-flex w-fit items-center rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-emerald-300">
+                          Settled — see {(sale as any).supersededBy}
+                        </span>
+                      )}
+                      {(sale as any).isSettlementCopy && (
+                        <span className="mt-1 inline-flex w-fit items-center rounded border border-cyan-500/40 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-cyan-300">
+                          Paid in full
+                        </span>
+                      )}
                       {sale.clockOverride && (
                         <span className="mt-1 inline-flex w-fit items-center rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-300">
                           Clock flag
@@ -448,7 +465,7 @@ export const SalesRecords: React.FC<SalesRecordsProps> = ({
 
         <div className="bg-[#0d1117] p-4 border-t border-[#30363d] flex items-center justify-between">
           <span className="text-xs font-bold text-slate-400">
-            Report Summary (Babaji Enterprise Storebox Records Engine) — Click any row to preview full details
+            Report Summary (Senior Citizen Storebox Records Engine) — Click any row to preview full details
           </span>
           <div className="text-lg font-black text-white">
             Total: <span className="text-cyan-400">{formatNaira(totalRevenue)}</span>

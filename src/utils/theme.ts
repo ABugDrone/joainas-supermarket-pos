@@ -60,7 +60,7 @@ export const APP_THEMES: AppTheme[] = [
   },
   {
     id: 'SENIOR_CITIZEN-dark',
-    name: 'Babaji Dark',
+    name: 'Senior Citizen Dark',
     category: 'dark',
     previewBg: '#0F172A',
     previewCard: '#1E293B',
@@ -278,7 +278,7 @@ export const APP_THEMES: AppTheme[] = [
 
 // v1.5.1 full build: fresh key (old installs don't carry over) and
 // AMOLED Black is the default theme.
-const THEME_STORAGE_KEY = 'babaji_app_theme_v1';
+const THEME_STORAGE_KEY = 'senior-citizen_app_theme_v1';
 // v2.0.6 Joainas build: once per install, move the saved theme to the new
 // STOREBOX WHITE default. After that the user's choice is respected again.
 const STOREBOX_DEFAULT_MIGRATION_KEY = 'joainas_storebox_white_default_v1';

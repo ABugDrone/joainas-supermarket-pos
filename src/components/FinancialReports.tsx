@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileSpreadsheet, Printer, Calendar, CalendarRange } from 'lucide-react';
-import { SaleRecord, Expenditure, Product, UserRole } from '../types';
+import { SaleRecord, Expenditure, Product, UserRole, isCountedSale } from '../types';
 import { formatNaira, recordAuditLog } from '../utils/storage';
 import { useToast } from './Toast';
 import { FinancialStatementPaper } from './FinancialStatementPaper';
@@ -128,7 +128,9 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
 
   // Calculate Financial Metrics for the active period
   const statementData = React.useMemo(() => {
-    let periodSales = sales.filter((s) => s.date >= periodRange.from && s.date <= periodRange.to);
+    let periodSales = sales.filter(
+      (s) => s.date >= periodRange.from && s.date <= periodRange.to && isCountedSale(s)
+    );
     let periodExpenses = expenditures.filter((e) => e.date >= periodRange.from && e.date <= periodRange.to);
 
     let grossRevenue = periodSales.reduce((sum, s) => sum + s.totalAmount, 0);

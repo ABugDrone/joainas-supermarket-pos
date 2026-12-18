@@ -18,6 +18,7 @@ import {
   InventoryTransfer,
   DayBookEntry,
   ResetOptions,
+  isCountedSale,
   isLowStock,
 } from '../types';
 import { INITIAL_PRINTER_CONFIG, DEFAULT_CATEGORIES, LEGACY_DEFAULT_CATEGORIES } from '../data/initialData';
@@ -526,7 +527,7 @@ function buildAutosaveSnapshot(slim: boolean): AutosaveSnapshot {
     dayBook: cacheDayBook,
     timestamp: Date.now(),
     version: 1,
-    appName: 'Babaji Enterprise Storebox',
+    appName: 'Senior Citizen Storebox',
     appVersion: '2.3.0',
   };
 }
@@ -2279,26 +2280,60 @@ export const approveDayBookEntry = async (
     return { kind: 'expense', recordId: record.id };
   }
 
-  const name = String(entry.productName || entry.barcode || '').trim().toLowerCase();
-  const product = cacheProducts.find(
-    (p) => p.id === entry.productId || String(p.barcode || '').toLowerCase() === name || String(p.name || '').toLowerCase() === name
-  );
-  if (!product) throw new Error('Choose a product from the catalogue before approving this sale.');
-  const qty = Math.max(1, Math.trunc(Number(entry.quantity) || 1));
-  const rate = Math.max(0, Number(entry.rate ?? entry.amount / qty) || 0);
+  const legacy = entry.items?.length
+    ? entry.items
+    : [{
+        productId: entry.productId || '',
+        barcode: entry.barcode,
+        productName: entry.productName,
+        quantity: entry.quantity || 1,
+        rate: entry.rate ?? entry.amount,
+        amount: entry.amount,
+      }];
+  if (legacy.length === 0) throw new Error('Add at least one inventory item before approving this sale.');
+
+  const lines = legacy.map((line) => {
+    const name = String(line.productName || line.barcode || '').trim().toLowerCase();
+    const product = cacheProducts.find(
+      (p) => p.id === line.productId || String(p.barcode || '').toLowerCase() === name || String(p.name || '').toLowerCase() === name
+    );
+    if (!product) throw new Error(`Product "${line.productName || line.productId}" is no longer in inventory.`);
+    const qty = Math.max(1, Math.trunc(Number(line.quantity) || 1));
+    const rate = Math.max(0, Number(line.rate ?? line.amount / qty) || 0);
+    return { product, quantity: qty, rate, amount: qty * rate };
+  });
+  const gross = lines.reduce((sum, line) => sum + line.amount, 0);
   const method = entry.paymentMethod || 'Cash';
-  const gross = qty * rate;
   const isCredit = String(method).toLowerCase() === 'credit';
+  const partPayment = Math.max(0, Math.min(gross, Number(entry.partPayment) || 0));
+  const saleId = `sale-daybook-${id}`;
+  const existingContracts = loadContracts();
+  const contractCode = `CTR-${new Date().getFullYear()}-${String(existingContracts.length + 1).padStart(4, '0')}`;
+  const contractId = `ctr-daybook-${id}`;
+
   const sale: SaleRecord = {
-    id: `sale-daybook-${id}`,
+    id: saleId,
     receiptNo: nextReceiptNo(),
-    items: [{ product, quantity: qty, priceType: 'retail', rate, amount: gross }],
+    items: lines.map((line) => ({
+      product: line.product,
+      quantity: line.quantity,
+      priceType: 'retail' as const,
+      rate: line.rate,
+      amount: line.amount,
+    })),
     subtotal: gross,
+    grossSubtotal: gross,
     totalAmount: gross,
-    advancePayment: isCredit ? 0 : gross,
-    balanceDue: isCredit ? gross : 0,
-    paymentMethod: method as SaleRecord['paymentMethod'],
+    advancePayment: isCredit ? partPayment : gross,
+    balanceDue: isCredit ? Math.max(0, gross - partPayment) : 0,
+    paymentMethod: isCredit ? 'Store Credit / Account' : method as SaleRecord['paymentMethod'],
+    paymentMode: isCredit ? 'credit' : 'full',
+    partPayment: isCredit ? partPayment : undefined,
+    settlementDate: isCredit ? entry.settlementDate : undefined,
+    contractId: isCredit ? contractId : undefined,
+    contractCode: isCredit ? contractCode : undefined,
     priceType: 'retail',
+    customerId: isCredit ? entry.customerId : undefined,
     customerName: entry.customerName || undefined,
     pointsEarned: 0,
     cashier: user,
@@ -2306,13 +2341,64 @@ export const approveDayBookEntry = async (
     time,
     timestamp,
   };
-  const updated = cacheProducts.map((p) =>
-    p.id === product.id ? deductSoldStock(p, qty) : p
-  );
+
+  if (isCredit && entry.customerId && sale.balanceDue > 0) {
+    const contract = {
+      id: contractId,
+      customerId: entry.customerId,
+      contractCode,
+      productLabel: lines.map((line) => line.product.name).join(', ').slice(0, 180),
+      purchaseDate: date,
+      totalPrice: gross,
+      downPayment: partPayment,
+      totalPaid: partPayment,
+      pendingBalance: sale.balanceDue,
+      status: 'INSTALLMENT_ACTIVE',
+      dueDate: entry.settlementDate || undefined,
+      downRemitted: partPayment > 0,
+      createdBy: user,
+      createdAt: new Date(timestamp).toISOString(),
+      saleId: sale.id,
+      saleReceiptNo: sale.receiptNo,
+    };
+    saveContracts([contract, ...existingContracts.filter((c: any) => c.id !== contractId)]);
+
+    // A Day Book credit sale must behave like a POS credit sale: the unpaid
+    // amount becomes customer debt and writes a dated red debt-note line.
+    saveCustomers(cacheCustomers.map((c) =>
+      c.id === entry.customerId
+        ? { ...c, balance: Number(c.balance || 0) + sale.balanceDue }
+        : c
+    ));
+    saveDebtEntries([
+      ...cacheDebtEntries,
+      {
+        id: `debt-sale-${sale.id}`,
+        customerId: entry.customerId,
+        kind: 'charge',
+        amount: sale.balanceDue,
+        source: 'sale',
+        note: `Credit sale ${sale.receiptNo} (Day Book)`,
+        receiptNo: sale.receiptNo,
+        date,
+        time,
+        timestamp,
+        settled: false,
+        createdBy: user,
+      } as DebtEntry,
+    ]);
+  }
+
+  const soldByProduct = new Map<string, number>();
+  lines.forEach((line) => soldByProduct.set(line.product.id, (soldByProduct.get(line.product.id) || 0) + line.quantity));
+  const updated = cacheProducts.map((p) => {
+    const qty = soldByProduct.get(p.id);
+    return qty ? deductSoldStock(p, qty) : p;
+  });
   saveProducts(updated);
   saveSales([sale, ...cacheSales]);
-  markApproved(sale.id, { productId: product.id, barcode: product.barcode });
-  recordAuditLog(user, role, 'Day Book Entry Approved', `Sale ${sale.receiptNo} — ${qty} × ${product.name} approved from the Day Book.`);
+  markApproved(sale.id, { productId: lines[0].product.id, barcode: lines[0].product.barcode });
+  recordAuditLog(user, role, 'Day Book Entry Approved', `Sale ${sale.receiptNo} — ${lines.length} line(s), ${lines.reduce((s, l) => s + l.quantity, 0)} item(s) approved from the Day Book.`);
   return { kind: 'sale', recordId: sale.id };
 };
 
@@ -2492,8 +2578,8 @@ export const migrateLegacyReceiptFooter = (): boolean => {
   }
 };
 
-// v2.1.2 Babaji Enterprise Storebox upgrade: existing Rabiu / Joainas /
-// Babaji Enterprise Storebox installs still hold untouched old-brand defaults in SQLite
+// v2.1.2 Senior Citizen Storebox upgrade: existing Rabiu / Joainas /
+// Senior Citizen Storebox installs still hold untouched old-brand defaults in SQLite
 // or localStorage. Rewrite ONLY known stock defaults — a business name,
 // address, phone or note the owner typed is never overwritten. Product,
 // customer, sale, user and audit rows are not touched by this migration.
@@ -2502,16 +2588,16 @@ const LEGACY_BRAND_DEFAULTS = [
   'Rabiu Entreprises',
   'Joainas Mart',
   'Joainas Supermarket & Coldstore',
-  'Babaji Enterprise Storebox',
-  'Babaji Enterprise Storebox',
-  'Babaji Enterprise Storebox',
+  'Senior Citizen Storebox',
+  'Senior Citizen Storebox',
+  'Senior Citizen Storebox',
 ];
 const LEGACY_ADDRESS_DEFAULTS = [
   'Head Office: Zone C Block KC Shop KX Shop No. 29 & 30, Palluja Market, Jimeta Yola, Adamawa State.',
   'Rabiu Entreprises.',
   'Rabiu Entreprises',
   'Joainas Mart.',
-  'Babaji Enterprise Storebox.',
+  'Senior Citizen Storebox.',
 ];
 const LEGACY_PHONE_DEFAULTS = ['', '+2348030732220', '+2347035716349', '2347035716349'];
 const LEGACY_TAGLINE_DEFAULTS = [
@@ -2522,7 +2608,7 @@ const LEGACY_HEADER_NOTE_DEFAULTS = [
   'WELCOME TO Alhaji Rabiu Global Entreprises',
   'WELCOME TO Rabiu Entreprises',
   'WELCOME TO Joainas Mart',
-  'WELCOME TO Babaji Enterprise Storebox',
+  'WELCOME TO Senior Citizen Storebox',
 ];
 export const migrateLegacyBusinessBranding = (): boolean => {
   try {
@@ -3409,7 +3495,8 @@ export function getBusinessSummaries(): BusinessSummary[] {
   return cacheBusinesses.map((business) => {
     const isActive = business.id === cacheActiveBusinessId;
     const payload = isActive ? captureActivePayload() : readWorkspace(business.id);
-    const sales = payload.sales || [];
+    // Crossed-off evidence receipts stay in records but are not revenue.
+    const sales = (payload.sales || []).filter(isCountedSale);
     const products = payload.products || [];
     const todays = sales.filter((s) => s.date === today);
     const amounts = sales.map((s) => Math.max(0, Number((s as any).netTotal ?? s.totalAmount ?? 0)));

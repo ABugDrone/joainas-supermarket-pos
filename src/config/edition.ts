@@ -1,4 +1,4 @@
-// Babaji Enterprise Storebox v2.3.0 — offline-first business bundle.
+// Senior Citizen Storebox v2.3.0 — offline-first business bundle.
 // Cloud Sync is shown as a pre-order promotion until the paid plan is released.
 // Built on the complete v2.1.4 feature line: multi-business workspaces,
 // trusted clock, installment ledger, service units, box-first sale lines,
@@ -9,8 +9,8 @@
 import { HIDDEN_LINKS } from './hiddenLinks';
 
 export const EDITION = {
-  appName: 'Babaji Enterprise Storebox',
-  shortName: 'Babaji Enterprise Storebox',
+  appName: 'Senior Citizen Storebox',
+  shortName: 'Senior Citizen Storebox',
   version: '2.3.0',
   editionLabel: 'Cloud Sync',
   isOpenSource: false,
@@ -20,18 +20,18 @@ export const EDITION = {
   premiumPriceEUR: '',
   premiumPriceNGN: '',
   premiumPriceNote: 'Annual cloud subscription',
-  upgradeTarget: 'a Babaji Enterprise Storebox annual cloud plan',
+  upgradeTarget: 'a Senior Citizen Storebox annual cloud plan',
   supportEmail: 'dronebugtechnologies@gmail.com',
   supportWhatsAppNumber: '2347035716349',
   supportWhatsAppDisplay: '+2347035716349',
   supportFacebook: HIDDEN_LINKS.supportPage,
 } as const;
 
-export const BRAND_EXPANSION = 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
+export const BRAND_EXPANSION = 'Mobile Phone Accessories — Wholesale & Retail';
 
 /** One identity everywhere: app, backups, receipts, reports and ledger. */
-export const BRANDED_DOCUMENT_NAME = 'Babaji Enterprise Storebox';
-export const BRANDED_NAME_LINE = 'Babaji Enterprise Storebox';
+export const BRANDED_DOCUMENT_NAME = 'Senior Citizen Storebox';
+export const BRANDED_NAME_LINE = 'Senior Citizen Storebox';
 export const BRANDED_NICKNAME_LINE = '';
 
 /** Cloud sync is the only paid extra; every app feature stays available. */

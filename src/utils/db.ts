@@ -567,6 +567,22 @@ export async function bootstrapSchema(d: Database): Promise<void> {
   await ensureColumn(d, 'sales', 'bill_discount_amount', 'ALTER TABLE sales ADD COLUMN bill_discount_amount REAL NOT NULL DEFAULT 0.0');
   await ensureColumn(d, 'sales', 'bill_coupon_code', 'ALTER TABLE sales ADD COLUMN bill_coupon_code TEXT');
   await ensureColumn(d, 'sales', 'total_discount', 'ALTER TABLE sales ADD COLUMN total_discount REAL NOT NULL DEFAULT 0.0');
+
+  // v2.3.1 — credit contract link and settlement document lifecycle.
+  await ensureColumn(d, 'sales', 'contract_id', 'ALTER TABLE sales ADD COLUMN contract_id TEXT');
+  await ensureColumn(d, 'sales', 'contract_code', 'ALTER TABLE sales ADD COLUMN contract_code TEXT');
+  await ensureColumn(d, 'sales', 'part_payment', 'ALTER TABLE sales ADD COLUMN part_payment REAL NOT NULL DEFAULT 0.0');
+  await ensureColumn(d, 'sales', 'settlement_date', 'ALTER TABLE sales ADD COLUMN settlement_date TEXT');
+  await ensureColumn(d, 'sales', 'settled_at', 'ALTER TABLE sales ADD COLUMN settled_at INTEGER');
+  await ensureColumn(d, 'sales', 'settled_by', 'ALTER TABLE sales ADD COLUMN settled_by TEXT');
+  await ensureColumn(d, 'sales', 'superseded_by', 'ALTER TABLE sales ADD COLUMN superseded_by TEXT');
+  await ensureColumn(d, 'sales', 'is_settlement_copy', 'ALTER TABLE sales ADD COLUMN is_settlement_copy INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(d, 'sales', 'original_sale_id', 'ALTER TABLE sales ADD COLUMN original_sale_id TEXT');
+  await ensureColumn(d, 'contracts', 'sale_id', 'ALTER TABLE contracts ADD COLUMN sale_id TEXT');
+  await ensureColumn(d, 'contracts', 'sale_receipt_no', 'ALTER TABLE contracts ADD COLUMN sale_receipt_no TEXT');
+  await ensureColumn(d, 'contracts', 'settled_at', 'ALTER TABLE contracts ADD COLUMN settled_at INTEGER');
+  await ensureColumn(d, 'contracts', 'settled_by', 'ALTER TABLE contracts ADD COLUMN settled_by TEXT');
+  await ensureColumn(d, 'contracts', 'settlement_receipt_no', 'ALTER TABLE contracts ADD COLUMN settlement_receipt_no TEXT');
   await ensureColumn(d, 'sale_items', 'discount_percent', 'ALTER TABLE sale_items ADD COLUMN discount_percent REAL NOT NULL DEFAULT 0.0');
   await ensureColumn(d, 'sale_items', 'coupon_code', 'ALTER TABLE sale_items ADD COLUMN coupon_code TEXT');
   await ensureColumn(d, 'sale_items', 'discount_amount', 'ALTER TABLE sale_items ADD COLUMN discount_amount REAL NOT NULL DEFAULT 0.0');
@@ -757,6 +773,11 @@ export function mapContract(row: any): any {
     createdBy: row.created_by || undefined,
     currency: row.currency || undefined,
     createdAt: row.created_at,
+    saleId: row.sale_id || undefined,
+    saleReceiptNo: row.sale_receipt_no || undefined,
+    settledAt: row.settled_at || undefined,
+    settledBy: row.settled_by || undefined,
+    settlementReceiptNo: row.settlement_receipt_no || undefined,
   };
 }
 
@@ -886,6 +907,15 @@ export function mapSale(row: any, productLookup: Map<string, Product>): SaleReco
     billDiscountAmount: row.bill_discount_amount || 0,
     billCouponCode: row.bill_coupon_code || undefined,
     totalDiscount: row.total_discount || 0,
+    contractId: row.contract_id || undefined,
+    contractCode: row.contract_code || undefined,
+    partPayment: row.part_payment || 0,
+    settlementDate: row.settlement_date || undefined,
+    settledAt: row.settled_at || undefined,
+    settledBy: row.settled_by || undefined,
+    supersededBy: row.superseded_by || undefined,
+    isSettlementCopy: !!row.is_settlement_copy,
+    originalSaleId: row.original_sale_id || undefined,
   };
 }
 
@@ -1267,6 +1297,15 @@ const SALE_COLUMNS: ColumnSpec[] = [
   { col: 'bill_discount_amount', value: (s) => (s as any).billDiscountAmount || 0 },
   { col: 'bill_coupon_code', value: (s) => (s as any).billCouponCode || null },
   { col: 'total_discount', value: (s) => (s as any).totalDiscount || 0 },
+  { col: 'contract_id', value: (s) => (s as any).contractId || null },
+  { col: 'contract_code', value: (s) => (s as any).contractCode || null },
+  { col: 'part_payment', value: (s) => (s as any).partPayment || 0 },
+  { col: 'settlement_date', value: (s) => (s as any).settlementDate || null },
+  { col: 'settled_at', value: (s) => (s as any).settledAt || null },
+  { col: 'settled_by', value: (s) => (s as any).settledBy || null },
+  { col: 'superseded_by', value: (s) => (s as any).supersededBy || null },
+  { col: 'is_settlement_copy', value: (s) => ((s as any).isSettlementCopy ? 1 : 0) },
+  { col: 'original_sale_id', value: (s) => (s as any).originalSaleId || null },
 ];
 
 const SALE_ITEM_COLUMNS: ColumnSpec[] = [
@@ -1643,6 +1682,11 @@ export async function dbSaveContracts(contracts: any[]): Promise<void> {
     { col: 'created_by', value: (c) => c.createdBy || null },
     { col: 'currency', value: (c) => c.currency || null },
     { col: 'created_at', value: (c) => c.createdAt || null },
+    { col: 'sale_id', value: (c) => c.saleId || null },
+    { col: 'sale_receipt_no', value: (c) => c.saleReceiptNo || null },
+    { col: 'settled_at', value: (c) => c.settledAt || null },
+    { col: 'settled_by', value: (c) => c.settledBy || null },
+    { col: 'settlement_receipt_no', value: (c) => c.settlementReceiptNo || null },
   ], contracts);
   await deleteIdsNotIn(d, 'contracts', 'id', contracts.map((c) => c.id));
 }

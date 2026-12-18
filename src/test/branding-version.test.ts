@@ -15,10 +15,10 @@ import { DEVELOPER_INFO, INITIAL_PRINTER_CONFIG } from '../data/initialData';
 import { MANDATORY_RECEIPT_FOOTER } from '../types';
 import { APP_THEMES } from '../utils/theme';
 
-const NEW_NAME = 'Babaji Enterprise Storebox';
-const NEW_ADDRESS = 'Shop No. 5 Near Zone A Pallujia Market, Jimeta';
-const NEW_PHONE = '08136292223';
-const NEW_TAGLINE = 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
+const NEW_NAME = 'Senior Citizen Storebox';
+const NEW_ADDRESS = 'Jummat Mosque Gate, Palluja Market Jimeta.';
+const NEW_PHONE = '09060398994';
+const NEW_TAGLINE = 'Mobile Phone Accessories — Wholesale & Retail';
 
 describe(`${NEW_NAME} 2.3.0 Cloud Sync build`, () => {
   test('release is 2.3.0 everywhere', () => {

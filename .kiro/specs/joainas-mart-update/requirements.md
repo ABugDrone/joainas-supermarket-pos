@@ -2,11 +2,11 @@
 
 ## Introduction
 
-This update rebrands the desktop POS and inventory management application from "Babaji Enterprise Storebox" to "Joainas Mart", removes the offline license activation system, introduces a depleted-stock sales workflow with a popup for inventory-authorized users, refines the price display logic for single-minimum or single-maximum pricing, and fixes a backup-recovery bug that corrupts inventory stock counts when more than five backup JSON files accumulate. The update must preserve all existing data across upgrades from any prior version (v1.x, v2.0.x) and ship as a new version.
+This update rebrands the desktop POS and inventory management application from "Senior Citizen Storebox" to "Joainas Mart", removes the offline license activation system, introduces a depleted-stock sales workflow with a popup for inventory-authorized users, refines the price display logic for single-minimum or single-maximum pricing, and fixes a backup-recovery bug that corrupts inventory stock counts when more than five backup JSON files accumulate. The update must preserve all existing data across upgrades from any prior version (v1.x, v2.0.x) and ship as a new version.
 
 ## Glossary
 
-- **Joainas_Mart**: The new brand name for the application, replacing "Babaji Enterprise Storebox". Used in app titles, window titles, edition config, metadata, receipts, financial records, and all user-facing text.
+- **Joainas_Mart**: The new brand name for the application, replacing "Senior Citizen Storebox". Used in app titles, window titles, edition config, metadata, receipts, financial records, and all user-facing text.
 - **DroneBug_Technologies**: The software developer company. Retains a small credit line on receipts and financial statements. Not the primary brand.
 - **Activation_Gate**: The current `ActivationGate` component that blocks app entry until a `.lic` file is imported and a password verified. To be removed in this update.
 - **License_System**: The full offline licensing subsystem comprising `ActivationGate.tsx`, `license.ts`, and `license.rs` (Rust backend), including Ed25519 signature verification, Argon2id password checking, and `.lic` file activation.
@@ -41,7 +41,7 @@ This update rebrands the desktop POS and inventory management application from "
 4. THE index.html page title SHALL be "Joainas Mart — Inventory Management System".
 5. THE metadata.json `name` field SHALL be "Joainas Mart".
 6. THE package.json `name` and `version` fields SHALL reflect "joainas-mart" and "2.0.5" respectively.
-7. THE desktop shell sidebar, header logo, login modal, developer modal, and all component alt-text SHALL display "Joainas Mart" instead of "Babaji Enterprise Storebox" or "Babaji Enterprise Storebox".
+7. THE desktop shell sidebar, header logo, login modal, developer modal, and all component alt-text SHALL display "Joainas Mart" instead of "Senior Citizen Storebox" or "Senior Citizen Storebox".
 8. WHEN the Joainas Mart logo is referenced, THE application SHALL use the logo from the assets folder as the default app icon, header logo, and receipt logo (replacing `/logo.png`).
 
 ### Requirement 2: Remove License Activation System

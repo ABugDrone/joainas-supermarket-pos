@@ -1,5 +1,5 @@
 -- ====================================================================
--- BABAJI ENTERPRISE STOREBOX - DESKTOP POS (SQLITE) SCHEMA
+-- SENIOR CITIZEN STOREBOX - DESKTOP POS (SQLITE) SCHEMA
 -- Database Engine: SQLite 3 (WAL Mode Enabled at runtime by the app)
 -- Full Admin Control: All tables support complete CRUD (Create, Read, Update, Delete)
 -- ====================================================================

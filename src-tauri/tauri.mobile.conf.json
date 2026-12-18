@@ -1,11 +1,11 @@
 {
-  "productName": "Babaji Enterprise Storebox",
+  "productName": "Senior Citizen Storebox",
   "version": "2.3.0",
   "identifier": "com.dronebug.dirms.desktop",
   "app": {
     "windows": [
       {
-        "title": "Babaji Enterprise Storebox",
+        "title": "Senior Citizen Storebox",
         "width": 420,
         "height": 820,
         "minWidth": 320,
@@ -20,7 +20,7 @@
   "bundle": {
     "active": true,
     "publisher": "Dronebug Technologies and Services",
-    "copyright": "Copyright (c) 2026 Babaji Enterprise Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
-    "shortDescription": "Babaji Enterprise Storebox Cloud Sync for phones"
+    "copyright": "Copyright (c) 2026 Senior Citizen Storebox. Developed by Dronebug Technologies and Services. All Rights Reserved.",
+    "shortDescription": "Senior Citizen Storebox Cloud Sync for phones"
   }
 }

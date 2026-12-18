@@ -2,14 +2,14 @@
 
 ## Overview
 
-This plan covers rebranding the Babaji Enterprise Storebox desktop application to "Joainas Mart", removing the offline license system, implementing a depleted-stock sales popup, refining price display logic, fixing the backup recovery inventory corruption bug, and updating to version 2.0.5. Tasks are organized into 7 phases that can be executed largely in parallel except where dependencies exist.
+This plan covers rebranding the Senior Citizen Storebox desktop application to "Joainas Mart", removing the offline license system, implementing a depleted-stock sales popup, refining price display logic, fixing the backup recovery inventory corruption bug, and updating to version 2.0.5. Tasks are organized into 7 phases that can be executed largely in parallel except where dependencies exist.
 
 ## Tasks
 
 ### Phase 1: Branding Rebrand
 
 - [x] 1.1 Copy Joainas Mart logo to public folder
-  - Copy `assets/Joainas Mart logo.png` to `public/logo.png` (replacing existing Babaji Enterprise Storebox logo)
+  - Copy `assets/Joainas Mart logo.png` to `public/logo.png` (replacing existing Senior Citizen Storebox logo)
   - Verify the image is valid and displays correctly
 
 - [x] 1.2 Update edition config branding
@@ -22,29 +22,29 @@ This plan covers rebranding the Babaji Enterprise Storebox desktop application t
   - Update `copyright` to reference Joainas Mart with DroneBug Technologies developer credit
 
 - [x] 1.4 Update index.html and metadata.json
-  - In `index.html`: change page title to "Joainas Mart — Inventory Management System", update splash text from "Babaji Enterprise Storebox" to "Joainas Mart"
+  - In `index.html`: change page title to "Joainas Mart — Inventory Management System", update splash text from "Senior Citizen Storebox" to "Joainas Mart"
   - In `metadata.json`: set `name` to "Joainas Mart", update description to reference Joainas Mart
 
 - [x] 1.5 Update package.json
   - Set `name` to "joainas-mart" and `version` to "2.0.5"
 
 - [x] 1.6 Update component branding strings
-  - `DesktopShell.tsx`: sidebar brand text "Babaji Enterprise Storebox" → "Joainas Mart", mobile logo text "Babaji Enterprise Storebox" → "Joainas Mart"
-  - `LoginModal.tsx`: alt text "Babaji Enterprise Storebox" → "Joainas Mart"
-  - `DeveloperModal.tsx`: title "Babaji Enterprise Storebox" → "Joainas Mart"
-  - `FirstTimeAdminSetup.tsx`: alt text "Babaji Enterprise Storebox" → "Joainas Mart"
+  - `DesktopShell.tsx`: sidebar brand text "Senior Citizen Storebox" → "Joainas Mart", mobile logo text "Senior Citizen Storebox" → "Joainas Mart"
+  - `LoginModal.tsx`: alt text "Senior Citizen Storebox" → "Joainas Mart"
+  - `DeveloperModal.tsx`: title "Senior Citizen Storebox" → "Joainas Mart"
+  - `FirstTimeAdminSetup.tsx`: alt text "Senior Citizen Storebox" → "Joainas Mart"
   - `LicenseAgreement.tsx`: version label text
-  - `FinancialStatementPaper.tsx`: default business name "Babaji Enterprise Storebox" → "Joainas Mart", developer verification section
+  - `FinancialStatementPaper.tsx`: default business name "Senior Citizen Storebox" → "Joainas Mart", developer verification section
   - `AdminModule.tsx`: backup app name string
   - `ThermalPrinterSettings.tsx`: KNOWN_DEFAULTS list and default text references
-  - `App.tsx`: loading screen text "Babaji Enterprise Storebox" → "Joainas Mart" (two locations: boot splash and installation check)
+  - `App.tsx`: loading screen text "Senior Citizen Storebox" → "Joainas Mart" (two locations: boot splash and installation check)
 
 - [x] 1.7 Update initial data defaults
   - In `src/data/initialData.ts`: update `INITIAL_PRINTER_CONFIG` — `storeName`, `businessName`, `address`, `receiptHeaderNote` to "Joainas Mart"
   - Update `DEVELOPER_INFO` — `appVersion` string to reference "v2.0.5 Joainas Mart"
 
 - [x] 1.8 Write branding property test
-  - Create test verifying no "Babaji Enterprise Storebox" string remains in edition.ts, tauri.conf.json, index.html, metadata.json, or package.json (excluding the identifier field)
+  - Create test verifying no "Senior Citizen Storebox" string remains in edition.ts, tauri.conf.json, index.html, metadata.json, or package.json (excluding the identifier field)
   - Verify "Joainas Mart" appears in all branding config files
 
 ### Phase 2: License System Removal
@@ -184,7 +184,7 @@ This plan covers rebranding the Babaji Enterprise Storebox desktop application t
   - Or update the hardcoded string to match the constant
 
 - [x] 6.3 Update FinancialStatementPaper defaults
-  - Change default `businessName` from "Babaji Enterprise Storebox" to "Joainas Mart"
+  - Change default `businessName` from "Senior Citizen Storebox" to "Joainas Mart"
   - Update the "Software Developer Verification" section to show "Joainas Mart" as the software name
 
 - [x] 6.4 Write receipt footer verification test

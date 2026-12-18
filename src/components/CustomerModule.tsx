@@ -23,6 +23,7 @@ interface CustomerModuleProps {
   debtEntries?: DebtEntry[];
   onAddDebtEntry?: (entry: DebtEntry) => void;
   onSettleCustomerDebt?: (customerId: string, settled: boolean) => void;
+  onCreateSettlementReceipt?: (contract: InstallmentContract, payment: MicroPayment) => string;
 }
 
 type FilterChip = 'all' | 'active' | 'completed';
@@ -39,6 +40,7 @@ export const CustomerModule: React.FC<CustomerModuleProps> = ({
   debtEntries = [],
   onAddDebtEntry,
   onSettleCustomerDebt,
+  onCreateSettlementReceipt,
 }) => {
   const { showToast } = useToast();
   const { symbol: curSym } = useCurrency();
@@ -309,13 +311,49 @@ export const CustomerModule: React.FC<CustomerModuleProps> = ({
     const ctr = contracts.find((c) => c.id === collectContractId);
     if (!ctr || collectAmount <= 0) return;
     if (collectAmount > ctr.pendingBalance + 0.005) { showToast(`Amount exceeds pending ${formatNaira(ctr.pendingBalance)}.`, 'error'); return; }
-    await recordMicroPayment({ contractId: ctr.id, customerId: ctr.customerId, amount: collectAmount, receiptNote: collectNote.trim() || undefined, remitted: collectRemitted, createdBy: currentUser });
+    const payment = await recordMicroPayment({
+      contractId: ctr.id,
+      customerId: ctr.customerId,
+      amount: collectAmount,
+      receiptNote: collectNote.trim() || undefined,
+      remitted: collectRemitted,
+      createdBy: currentUser,
+    });
     // keep legacy customer balance in sync (App state)
     onUpdateCustomerBalance(ctr.customerId, collectAmount);
+    recordAuditLog(currentUser, currentUserRole, 'Recorded Micro-Cash Collection', `${formatNaira(collectAmount)} for ${ctr.contractCode}.`);
+
+    const nowPaid = Number(ctr.totalPaid || 0) + collectAmount;
+    const fullySettled = nowPaid >= Number(ctr.totalPrice || 0) - 0.005;
+    let settlementReceiptNo = '';
+    if (fullySettled) {
+      settlementReceiptNo = onCreateSettlementReceipt?.(ctr, payment || {
+        contractId: ctr.id,
+        customerId: ctr.customerId,
+        amount: collectAmount,
+        collectedAt: Date.now(),
+        receiptNote: collectNote.trim() || undefined,
+        remitted: collectRemitted,
+        createdBy: currentUser,
+      }) || '';
+      const settledAt = Date.now();
+      const freshContracts = loadContracts() as InstallmentContract[];
+      const updated = freshContracts.map((c) => c.id === ctr.id ? {
+        ...c,
+        status: 'COMPLETED' as const,
+        settledAt,
+        settledBy: currentUser,
+        settlementReceiptNo,
+      } : c);
+      saveContracts(updated);
+      setContracts(updated);
+      showToast(`Contract settled. Final receipt ${settlementReceiptNo || 'created'}. Original receipt kept for evidence.`, 'success');
+    } else {
+      showToast(`Recorded ${formatNaira(collectAmount)}. Balance recalculated.`, 'success');
+    }
+
     try { const fresh = loadCustomers(); onCustomersChanged?.(fresh); } catch {}
     refreshLedger(); emitLedger();
-    recordAuditLog(currentUser, currentUserRole, 'Recorded Micro-Cash Collection', `${formatNaira(collectAmount)} for ${ctr.contractCode}.`);
-    showToast(`Recorded ${formatNaira(collectAmount)}. Balance recalculated.`, 'success');
     setCollectContractId(null); setCollectAmount(0); setCollectNote(''); setCollectRemitted(false);
   };
 
@@ -538,6 +576,12 @@ export const CustomerModule: React.FC<CustomerModuleProps> = ({
                       </div>
                       <span className={`text-[10px] font-black px-2 py-1 rounded-full border ${ctr.status === 'COMPLETED' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : 'bg-amber-950 text-amber-300 border-amber-800'}`}>{ctr.status}</span>
                     </div>
+                    {(ctr as any).settledAt && (
+                      <div className="mt-2 rounded-lg border border-emerald-800 bg-emerald-950/30 px-2 py-1.5 text-[10px] text-emerald-300">
+                        Settled {new Date((ctr as any).settledAt).toLocaleString()} by {(ctr as any).settledBy || 'Admin'}.
+                        {(ctr as any).settlementReceiptNo ? ` Final receipt ${(ctr as any).settlementReceiptNo}.` : ''}
+                      </div>
+                    )}
                     <div className="grid grid-cols-3 gap-2 mt-3 text-center">
                       <div className="bg-[#161b22] rounded-lg p-2 border border-[#30363d]"><div className="text-[9px] text-slate-500 font-bold uppercase">Total Contract</div><div className="text-sm font-black text-white">{ctr.totalPrice.toLocaleString()}</div></div>
                       <div className="bg-[#161b22] rounded-lg p-2 border border-[#30363d]"><div className="text-[9px] text-slate-500 font-bold uppercase">Total Paid</div><div className="text-sm font-black text-cyan-300">{ctr.totalPaid.toLocaleString()}</div></div>

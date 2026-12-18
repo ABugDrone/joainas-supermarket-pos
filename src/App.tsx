@@ -9,12 +9,14 @@ import {
   UserRole,
   Category,
   DebtEntry,
+  InstallmentContract,
   StockMovement,
   Business,
   BusinessSummary,
   InventoryTransfer,
   ResetOptions,
   Capability,
+  isCountedSale,
 } from './types';
 import { deductSoldStock } from './utils/stock';
 import { diffStockAddition, newProductStock } from './utils/ledger';
@@ -26,6 +28,8 @@ import {
   saveCustomers,
   loadDebtEntries,
   saveDebtEntries,
+  loadContracts,
+  saveContracts,
   loadSales,
   saveSales,
   recordSaleWithStockUpdate,
@@ -48,6 +52,7 @@ import {
   isStorageInitialized,
   flushAllIncremental,
   flushAuditAppend,
+  nextReceiptNo,
   persistSmallConfig,
   hasLocalAccountsSync,
   isSetupDoneSync,
@@ -384,10 +389,103 @@ function MainAppContent() {
     };
   }, [showToast]);
 
+  /** Create the customer credit contract linked to a credit sale. */
+  const attachCreditContract = (sale: SaleRecord) => {
+    if (!sale.customerId || sale.paymentMode !== 'credit' || sale.balanceDue <= 0) return;
+    const contracts = loadContracts() as InstallmentContract[];
+    const contractCode = `CTR-${new Date().getFullYear()}-${String(contracts.length + 1).padStart(4, '0')}`;
+    const id = `ctr-sale-${sale.id}`;
+    const downPayment = Math.max(0, Math.min(sale.totalAmount, sale.partPayment || 0));
+    const contract: InstallmentContract = {
+      id,
+      customerId: sale.customerId,
+      contractCode,
+      productLabel: sale.items.map((item) => item.product.name).join(', ').slice(0, 180),
+      purchaseDate: sale.date,
+      totalPrice: sale.totalAmount,
+      downPayment,
+      totalPaid: downPayment,
+      pendingBalance: sale.balanceDue,
+      status: 'INSTALLMENT_ACTIVE',
+      dueDate: sale.settlementDate || undefined,
+      downRemitted: downPayment > 0,
+      createdBy: sale.cashier,
+      createdAt: new Date(sale.timestamp || Date.now()).toISOString(),
+      saleId: sale.id,
+      saleReceiptNo: sale.receiptNo,
+    };
+    saveContracts([contract, ...contracts.filter((c) => c.id !== id)]);
+    sale.contractId = id;
+    sale.contractCode = contractCode;
+    window.dispatchEvent(new Event('ledger-changed'));
+  };
+
+  /** Create the final paid receipt when a credit contract is fully settled. */
+  const handleCreateSettlementReceipt = (contract: InstallmentContract, payment: any) => {
+    const original = sales.find((s) => s.id === contract.saleId)
+      || sales.find((s) => s.receiptNo === contract.saleReceiptNo);
+    if (!original) return '';
+    const now = Date.now();
+    const settlementReceiptNo = nextReceiptNo();
+    const settlement: SaleRecord = {
+      ...original,
+      id: `sale-settlement-${original.id}`,
+      receiptNo: settlementReceiptNo,
+      advancePayment: original.totalAmount,
+      balanceDue: 0,
+      paymentMode: 'full',
+      paymentNote: `Settlement of contract ${contract.contractCode}. ${payment?.receiptNote || ''}`.trim(),
+      isSettlementCopy: true,
+      originalSaleId: original.id,
+      settledAt: now,
+      settledBy: payment?.createdBy || currentUser?.username || 'System',
+      timestamp: now,
+      date: new Date(now).toLocaleDateString('en-CA'),
+      time: new Date(now).toLocaleTimeString('en-GB'),
+    };
+    const updatedSales = [
+      settlement,
+      ...sales.map((s) => s.id === original.id
+        ? { ...s, supersededBy: settlementReceiptNo, settledAt: now, settledBy: settlement.settledBy }
+        : s),
+    ];
+    saveSales(updatedSales);
+    setSales(updatedSales);
+
+    if (original.customerId) {
+      const log: DebtEntry = {
+        id: `debt-settlement-${original.id}`,
+        customerId: original.customerId,
+        kind: 'payment',
+        amount: Number(payment?.amount) || 0,
+        source: 'cash',
+        note: `Contract ${contract.contractCode} settled. Final receipt ${settlementReceiptNo}.`,
+        receiptNo: settlementReceiptNo,
+        date: settlement.date,
+        time: settlement.time,
+        timestamp: now,
+        createdBy: settlement.settledBy,
+      };
+      const nextLogs = [...debtEntries.filter((e) => e.id !== log.id), log];
+      saveDebtEntries(nextLogs);
+      setDebtEntries(nextLogs);
+    }
+
+    recordAuditLog(
+      settlement.settledBy || 'System',
+      'System Admin',
+      'Credit Sale Fully Settled',
+      `Contract ${contract.contractCode} settled at ${settlement.date} ${settlement.time}. Original receipt ${original.receiptNo} crossed off; final receipt ${settlementReceiptNo} created.`
+    );
+    window.dispatchEvent(new Event('ledger-changed'));
+    return settlementReceiptNo;
+  };
+
   // Sale + stock update — caches update immediately, then the live writer is
   // flushed before the next paint so the receipt and new stock level are on
   // disk even if the app is killed right after checkout.
   const handleCompleteSale = (newSale: SaleRecord, opts?: { saveOnly?: boolean }) => {
+    attachCreditContract(newSale);
     // Compute updated products synchronously (services & edibles never decrement)
     const updatedProducts = products.map((prod) => {
       const soldItem = newSale.items.find((item) => item.product.id === prod.id);
@@ -598,7 +696,7 @@ function MainAppContent() {
   const todayStr = new Date().toLocaleDateString('en-CA');
   const todaySalesTotal = useMemo(() => {
     return sales
-      .filter((s) => s.date === todayStr)
+      .filter((s) => s.date === todayStr && isCountedSale(s))
       .reduce((sum, s) => sum + s.totalAmount, 0);
   }, [sales, todayStr]);
 
@@ -1187,6 +1285,7 @@ function MainAppContent() {
           onCustomersChanged={(u) => setCustomers([...u])}
           onAddDebtEntry={handleAddDebtEntry}
           onSettleCustomerDebt={handleSettleCustomerDebt}
+          onCreateSettlementReceipt={handleCreateSettlementReceipt}
         />
       )}
 
@@ -1252,6 +1351,7 @@ function MainAppContent() {
       {activeTab === 'daybook' && can(currentUser, 'daybook') && (
         <DayBook
           products={products}
+          customers={customers}
           currentUser={currentUser.username}
           currentUserRole={currentUser.role}
           capabilities={currentUser.capabilities || []}
@@ -1389,7 +1489,7 @@ export default function App() {
   const [licenseAccepted, setLicenseAcceptedState] = useState<boolean>(() => isLicenseAccepted());
   const [licenseAction, setLicenseAction] = useState<'agree' | 'decline' | null>(null);
 
-  // License key activation gate (Babaji Enterprise Storebox edition ONLY).
+  // License key activation gate (Senior Citizen Storebox edition ONLY).
   // The free/open-source v2.1.0 build and customized-name bundles never
   // require a license — the gates below short-circuit via
   // requiresLicenseActivation.
@@ -1504,9 +1604,9 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Babaji Enterprise Storebox" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Babaji Enterprise Storebox</div>
-          <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Loading…</div>
+          <img src="/logo.png" alt="Senior Citizen Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Senior Citizen Storebox</div>
+          <div className="text-xs text-[var(--text-muted)]">Senior Citizen Storebox · Loading…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
       </ToastProvider>
@@ -1568,7 +1668,7 @@ export default function App() {
           <div className="w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl p-8 text-center text-slate-200">
             <h3 className="text-lg font-bold text-white mb-2">Agreement Declined</h3>
             <p className="text-sm text-slate-400 mb-6">
-              You must accept the license agreement to use Babaji Enterprise Storebox. The app will now close.
+              You must accept the license agreement to use Senior Citizen Storebox. The app will now close.
             </p>
             <button
               onClick={() => {
@@ -1654,9 +1754,9 @@ export default function App() {
     return (
       <ToastProvider>
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[var(--bg-app)] text-[var(--text-primary)]">
-          <img src="/logo.png" alt="Babaji Enterprise Storebox" className="w-20 h-20 object-contain" />
-          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Babaji Enterprise Storebox</div>
-          <div className="text-xs text-[var(--text-muted)]">Inventory Management System · Checking installation…</div>
+          <img src="/logo.png" alt="Senior Citizen Storebox" className="w-20 h-20 object-contain" />
+          <div className="font-extrabold text-lg text-[var(--text-primary)] tracking-wide">Senior Citizen Storebox</div>
+          <div className="text-xs text-[var(--text-muted)]">Senior Citizen Storebox · Checking installation…</div>
           <div className="w-8 h-8 border-[3px] border-[var(--border-color)] border-t-[var(--accent-color)] rounded-full animate-spin"></div>
         </div>
       </ToastProvider>

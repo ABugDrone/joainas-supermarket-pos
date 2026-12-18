@@ -119,8 +119,8 @@ export const CloudSyncPanel: React.FC<CloudSyncPanelProps> = ({ onOpenSupport })
           </div>
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-app)] p-3">
             <img
-              src="/babaji-banner.jpg"
-              alt="Babaji Enterprise"
+              src="/senior-citizen-banner.jpg"
+              alt="Senior Citizen"
               className="mx-auto max-h-40 w-full rounded-lg object-contain"
             />
           </div>

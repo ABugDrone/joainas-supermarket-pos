@@ -78,5 +78,5 @@ jobs:
           files: |
             src-tauri/target/android/release/bundle/**/*.apk
             src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-          asset_name: Babaji-Enterprise-Storebox.apk
+          asset_name: Senior-Citizen-Storebox.apk
           generate_release_notes: true

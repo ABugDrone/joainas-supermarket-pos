@@ -24,7 +24,7 @@ const product = (overrides: Partial<Product> = {}): Product => ({
 });
 
 const legacyPayload = () => ({
-  app: 'Babaji Enterprise Storebox',
+  app: 'Senior Citizen Storebox',
   version: '1.4.8',
   products: [
     product({ id: 'p1', minPrice: 5000, retailPrice: 5000 }),

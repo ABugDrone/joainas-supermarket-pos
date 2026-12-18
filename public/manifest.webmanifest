@@ -1,6 +1,6 @@
 {
-  "name": "Babaji Enterprise Storebox",
-  "short_name": "Babaji Enterprise Storebox",
+  "name": "Senior Citizen Storebox",
+  "short_name": "Senior Citizen Storebox",
   "description": "Offline inventory and sales.",
   "start_url": "/?install=1",
   "scope": "/",
@@ -18,8 +18,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Open Babaji Enterprise Storebox",
-      "short_name": "Babaji Enterprise Storebox",
+      "name": "Open Senior Citizen Storebox",
+      "short_name": "Senior Citizen Storebox",
       "description": "Open the saved business app",
       "url": "/?install=1"
     }

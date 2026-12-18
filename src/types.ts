@@ -291,6 +291,12 @@ export interface InstallmentContract {
   createdBy?: string;
   createdAt: string;
   currency?: string;
+  /** v2.3.1 — sale that created this credit contract. */
+  saleId?: string;
+  saleReceiptNo?: string;
+  settledAt?: number;
+  settledBy?: string;
+  settlementReceiptNo?: string;
 }
 
 export interface MicroPayment {
@@ -350,7 +356,26 @@ export interface SaleRecord {
   billDiscountAmount?: number; // money taken off by the whole-bill %
   billCouponCode?: string; // optional coupon name/code for the whole bill
   totalDiscount?: number; // grossSubtotal - totalAmount
+  /** v2.3.1 — customer credit contract attached to this sale. */
+  contractId?: string;
+  contractCode?: string;
+  partPayment?: number;
+  settlementDate?: string;
+  /** v2.3.1 — settlement document lifecycle. Original stays for evidence. */
+  settledAt?: number;
+  settledBy?: string;
+  supersededBy?: string;
+  isSettlementCopy?: boolean;
+  originalSaleId?: string;
 }
+
+/**
+ * A crossed-off credit receipt stays on file as evidence, but its value is
+ * carried by the final settlement receipt. Reports and stock effects must
+ * ignore the evidence copy so totals never count the same sale twice.
+ */
+export const isCountedSale = (sale: SaleRecord): boolean =>
+  !sale || !(sale as any).supersededBy;
 
 /** v2.0.8 — one line in the customer debt notebook. */
 export interface DebtEntry {
@@ -434,6 +459,16 @@ export interface StockMovement {
   timestamp: number; // epoch ms
 }
 
+/** v2.3.1 — one inventory line inside a Day Book sale. */
+export interface DayBookItem {
+  productId: string;
+  barcode?: string;
+  productName?: string;
+  quantity: number;
+  rate: number;
+  amount: number;
+}
+
 /** v2.1.4 — a notebook entry created at a shop, approved by that shop's Admin. */
 export interface DayBookEntry {
   id: string;
@@ -450,8 +485,14 @@ export interface DayBookEntry {
   quantity?: number;
   rate?: number;
   amount: number;
+  /** v2.3.1 — unlimited inventory lines for one Day Book sale. */
+  items?: DayBookItem[];
   paymentMethod?: PaymentMethod;
+  customerId?: string;
   customerName?: string;
+  /** v2.3.1 — credit contract captured when the draft was written. */
+  partPayment?: number;
+  settlementDate?: string;
   expenseCategory?: Expenditure['category'];
   description?: string;
   note?: string;

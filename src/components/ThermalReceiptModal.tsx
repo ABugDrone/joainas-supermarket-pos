@@ -12,8 +12,8 @@ import { isTauriRuntime } from '../utils/db';
 import { BRANDED_NAME_LINE, BRAND_EXPANSION } from '../config/edition';
 import { useToast } from './Toast';
 
-/** v2.1.0 — the header comes from Hardware Config, with Babaji Enterprise Storebox defaults.
- * The Babaji Enterprise Storebox logo is only the fallback when no custom logo is uploaded. */
+/** v2.1.0 — the header comes from Hardware Config, with Senior Citizen Storebox defaults.
+ * The Senior Citizen Storebox logo is only the fallback when no custom logo is uploaded. */
 const RECEIPT_BRAND_ICON = '/receipt-icon.png';
 
 interface ThermalReceiptModalProps {
@@ -112,7 +112,7 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
   };
 
   // v2.1.0 — fully customizable receipt details. Business Name (then Store
-  // Name) wins; Babaji Enterprise Storebox is only the default.
+  // Name) wins; Senior Citizen Storebox is only the default.
   const headerName =
     (config.businessName || '').trim() ||
     (config.storeName || '').trim() ||
@@ -167,6 +167,18 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
     text += `PAID (ADVANCE): ${moneyAscii(sale.advancePayment, sale.currency)}\n`;
     text += `BALANCE DUE:    ${moneyAscii(sale.balanceDue, sale.currency)}\n`;
     text += `PAYMENT METHOD: ${sale.paymentMethod}\n`;
+    if ((sale as any).contractCode) {
+      text += `CONTRACT: ${(sale as any).contractCode}\n`;
+      if ((sale as any).settlementDate) text += `DUE DATE: ${(sale as any).settlementDate}\n`;
+      const status = (sale as any).supersededBy
+        ? `SETTLED — see ${(sale as any).supersededBy}`
+        : (sale as any).isSettlementCopy
+          ? 'PAID IN FULL — settlement receipt'
+          : sale.balanceDue > 0
+            ? 'UNPAID BALANCE'
+            : 'PAID IN FULL';
+      text += `CREDIT STATUS: ${status}\n`;
+    }
     if ((sale as any).cashAmount !== undefined || (sale as any).transferAmount !== undefined) {
       if ((sale as any).cashAmount !== undefined) text += `Cash: ${moneyAscii((sale as any).cashAmount, sale.currency)}\n`;
       if ((sale as any).transferAmount !== undefined) text += `Transfer: ${moneyAscii((sale as any).transferAmount, sale.currency)}\n`;
@@ -422,6 +434,32 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
               )}
               {(sale as any).paymentNote && (
                 <div className="text-xs text-gray-800 italic border border-gray-300 rounded px-1 py-0.5">Note: {(sale as any).paymentNote}</div>
+              )}
+              {(sale as any).contractCode && (
+                <div className="mt-2 rounded border border-gray-500 px-2 py-1 text-[11px] text-gray-900 space-y-0.5">
+                  <div className="flex justify-between font-black">
+                    <span>Contract:</span>
+                    <span>{(sale as any).contractCode}</span>
+                  </div>
+                  {(sale as any).settlementDate && (
+                    <div className="flex justify-between font-bold">
+                      <span>Due date:</span>
+                      <span>{(sale as any).settlementDate}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-black">
+                    <span>Status:</span>
+                    <span>
+                      {(sale as any).supersededBy
+                        ? `SETTLED — see ${(sale as any).supersededBy}`
+                        : (sale as any).isSettlementCopy
+                          ? 'PAID IN FULL'
+                          : sale.balanceDue > 0
+                            ? 'UNPAID BALANCE'
+                            : 'PAID IN FULL'}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
 

@@ -1,6 +1,6 @@
-# Babaji Enterprise Storebox v2.3.0 — Installation and Upgrade Guide
+# Senior Citizen Storebox v2.3.0 — Installation and Upgrade Guide
 
-Babaji Enterprise Storebox is a Windows desktop POS and inventory application that works completely offline. v2.3.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. Cloud Sync is shown on its page as coming soon with a pre-order request option. It keeps the unchanged app identity and records, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
+Senior Citizen Storebox is a Windows desktop POS and inventory application that works completely offline. v2.3.0 keeps the complete v2.1.4 feature line, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs. The standard ADMIN/staff setup and sign-in are enabled, and every module and colour theme is available. Cloud Sync is shown on its page as coming soon with a pre-order request option. It keeps the unchanged app identity and records, so an in-place upgrade preserves existing stocks, sales, customers, users and audit history.
 
 ## Requirements
 
@@ -11,11 +11,11 @@ Babaji Enterprise Storebox is a Windows desktop POS and inventory application th
 
 ## Fresh installation
 
-1. Run **`Babaji Enterprise Storebox_2.3.0_x64-setup.exe`**.
+1. Run **`Senior Citizen Storebox_2.3.0_x64-setup.exe`**.
 2. Accept the Windows prompt and choose **Install**. The installer is per-machine by default.
-3. Launch **Babaji Enterprise Storebox** from the Start menu or desktop shortcut.
+3. Launch **Senior Citizen Storebox** from the Start menu or desktop shortcut.
 4. On a new install or after upgrading, read the one-time **Software and Cloud Agreement** and tick the box to continue. Then complete the ADMIN setup wizard or sign in. There is **no license key or activation screen**.
-5. Receipt defaults use **Babaji Enterprise Storebox**, the Jimeta address and **08136292223**. For another shop installation, change the business name, address, phone, tagline and logo in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
+5. Receipt defaults use **Senior Citizen Storebox**, Jummat Mosque Gate, Palluja Market Jimeta and **09060398994**. For another shop installation, change the business name, address, phone, tagline, receipt notes and logo in **Hardware Config → Receipt Printer**. Backups and store currency are in **Admin → Data & Backups**.
 6. On the **Dashboard (F1)**, add your business or open the one created from your existing records. You can give each business its own default theme from its dashboard card; leave it on **Use current default** if you want it to follow the theme already selected. Add products in **Inventory (F3)** and start selling at **Sales (F2)** — tap anywhere on a product row to add it to the bill, or use the **+ Add** button. Carton/pack items require **Max / piece**; every carton is converted to pieces and valued at that maximum. For festive sales, type a percentage and optional coupon/season code on any product line and/or in **Total Sales % Discount / Coupon** beside the cash discount; the deducted amount is shown before checkout and on the receipt.
 7. Open **Reports (F8)** to switch between **Financial Record** and **Sales Journal**. The Sales Journal opens the books on first v2.1.4 launch using the current stock value; from then on every restock and sale appears immediately. Use the quick date buttons (Today, Yesterday, Last 7 Days, This Month) or the Daily, Weekly, Monthly and Interval picker, then **Print / PDF / PNG / CSV** as needed.
 8. To move stock between businesses, open **Transfer Inventory (F4)**. Choose a destination business, a product (or the entire inventory), and transfer pieces, a full product stock, or a quantity. The **Transfer History** subpage lists every move.
@@ -73,8 +73,8 @@ No feature is locked in this edition. POS, Inventory, Sales, Customers, Expenses
 - **Printer prints garbage or cuts early** — confirm the correct Windows printer and 58 mm/80 mm width; use a certified XP-80C/XP-58 driver from `hardware-drivers/`.
 - **Data looks empty after an update** — do not reinstall or reset. Exit the app, relaunch once (startup sibling-database merge runs), then use **Restore backup file** with the most recent JSON backup. Check `pos-debug.log` in the database folder for the recovery steps.
 - **Clock warning / FLASHALERT** — normal shutdowns and long closings are no longer treated as tampering; forward time simply advances the trusted anchor. A real **backward** clock move raises a persistent FLASHALERT. Non-admin staff can still sign in and sell, and their sales are tagged for review. An ADMIN login (or **Verify with ADMIN password** on the FLASHALERT) clears the alert and re-anchors the clock. Correcting the Windows date/time first is good practice, but it does not silently clear the alert: the FLASHALERT stays until an ADMIN verifies, so the evidence cannot be erased by simply fixing the clock.
-- **Uninstall** — Windows *Apps & features → Babaji Enterprise Storebox → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
+- **Uninstall** — Windows *Apps & features → Senior Citizen Storebox → Uninstall*. This removes the application only; the business database remains in the app-data folder for a later reinstall.
 
 ## Distribution contents
 
-`Babaji Enterprise Storebox_2.3.0_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.3.0.**
+`Senior Citizen Storebox_2.3.0_x64-setup.exe` plus the optional `hardware-drivers/` folder (printer drivers, WebView2 runtime, USB-serial drivers). **No license key file is required or distributed with v2.3.0.**

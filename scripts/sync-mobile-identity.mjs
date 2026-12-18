@@ -31,7 +31,7 @@ const escapeHtml = (value) => value
   .replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;');
 
-const name = decode(process.env.VITE_HIDDEN_MOBILE_NAME) || 'Babaji Enterprise Storebox';
+const name = decode(process.env.VITE_HIDDEN_MOBILE_NAME) || 'Senior Citizen Storebox';
 const shortName = decode(process.env.VITE_HIDDEN_MOBILE_SHORT_NAME) || name;
 const tagline = decode(process.env.VITE_HIDDEN_SPLASH_TAGLINE) || 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.';
 

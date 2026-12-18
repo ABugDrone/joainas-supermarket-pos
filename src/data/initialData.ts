@@ -288,17 +288,17 @@ export const INITIAL_CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_PRINTER_CONFIG: ThermalPrinterConfig = {
-  // Babaji Enterprise Storebox defaults. These values are editable in
+  // Senior Citizen Storebox defaults. These values are editable in
   // Hardware Config -> Receipt Printer for each shop installation.
-  storeName: 'Babaji Enterprise Storebox',
-  tagline: 'Dealers in all kinds of Phone and Phone Accessories, MP Etc.',
-  address: 'Shop No. 5 Near Zone A Pallujia Market, Jimeta',
-  phone: '08136292223',
-  receiptHeaderNote: 'WELCOME TO Babaji Enterprise Storebox',
+  storeName: 'Senior Citizen Storebox',
+  tagline: 'Mobile Phone Accessories — Wholesale & Retail',
+  address: 'Jummat Mosque Gate, Palluja Market Jimeta.',
+  phone: '09060398994',
+  receiptHeaderNote: 'WELCOME TO Senior Citizen Storebox',
   receiptFooterNote: 'Thank you for your patronage! Please come again.',
   showLogo: true,
   logoDataUrl: undefined,
-  businessName: 'Babaji Enterprise Storebox',
+  businessName: 'Senior Citizen Storebox',
   paperWidth: '80mm',
   autoPrintOnSale: true,
   pointRate: 0,
@@ -309,7 +309,7 @@ export const DEVELOPER_INFO: StoreDeveloperInfo = {
   company: 'Dronebug Technologies & Services',
   email: 'dronebugtechnologies@gmail.com',
   phone: '+2347035716349',
-  appVersion: 'v2.3.0 Babaji Enterprise Storebox Cloud Sync',
+  appVersion: 'v2.3.0 Senior Citizen Storebox Cloud Sync',
 };
 
 export const INITIAL_SALES: SaleRecord[] = [

@@ -17,19 +17,19 @@ export const SeasonalBanner: React.FC<SeasonalBannerProps> = ({ now }) => {
       aria-live="polite"
     >
       <style>{`
-        @keyframes babaji-seasonal-pass {
+        @keyframes senior-citizen-seasonal-pass {
           from { transform: translateX(100%); }
           to { transform: translateX(-100%); }
         }
-        .babaji-seasonal-pass {
-          animation: babaji-seasonal-pass 42s linear infinite;
+        .senior-citizen-seasonal-pass {
+          animation: senior-citizen-seasonal-pass 42s linear infinite;
           white-space: nowrap;
         }
         @media (prefers-reduced-motion: reduce) {
-          .babaji-seasonal-pass { animation: none; }
+          .senior-citizen-seasonal-pass { animation: none; }
         }
       `}</style>
-      <div className="babaji-seasonal-pass py-1.5 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+      <div className="senior-citizen-seasonal-pass py-1.5 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">
         {message.lead} &nbsp;{message.message}&nbsp; {message.trail}
       </div>
     </div>

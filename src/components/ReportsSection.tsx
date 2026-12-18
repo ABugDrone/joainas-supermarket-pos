@@ -66,6 +66,7 @@ export const ReportsSection: React.FC<ReportsSectionProps> = ({
       ) : (
         <LedgerReport
           sales={sales}
+          expenditures={expenditures}
           products={products}
           stockMovements={stockMovements}
           baseline={ledgerBaseline}

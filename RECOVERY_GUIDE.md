@@ -1,6 +1,6 @@
-# Babaji Enterprise Storebox — ADMIN Password Recovery Guide (v2.3.0)
+# Senior Citizen Storebox — ADMIN Password Recovery Guide (v2.3.0)
 
-> **Note for v2.3.0 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Babaji Enterprise Storebox installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
+> **Note for v2.3.0 (full custom build):** ADMIN/staff login, the **Security & Recovery** tab and the recovery flow below are all enabled. Existing Senior Citizen Storebox installs keep their saved accounts; a fresh install creates the first ADMIN in the setup wizard.
 
 This guide covers the **ADMIN** account only. Staff passwords can be reset by an ADMIN in **Admin → Staff** without this flow.
 

@@ -1,6 +1,6 @@
-# Babaji Enterprise Storebox — offline POS and inventory
+# Senior Citizen Storebox — offline POS and inventory
 
-Babaji Enterprise Storebox is a complete offline Point of Sale and inventory app for phone and phone accessory shops. It keeps the full v2.1.4 feature set, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs.
+Senior Citizen Storebox is a complete offline Point of Sale and inventory app for phone and phone accessory shops. It keeps the full v2.1.4 feature set, including multiple businesses, Day Book, Sales Journal, F-key navigation and offline business packs.
 
 All records are saved on this computer. The app works without internet and does not send business records anywhere in this bundle.
 
@@ -14,7 +14,17 @@ Cloud Sync is coming soon. The Cloud Sync page is now a pre-order page:
 
 Each plan has a WhatsApp pre-order button and a Gmail request button. The message is prepared with the selected plan and price. No payment is taken inside the app.
 
-The default shop details are the Jimeta address and the main phone number from the Babaji artwork. In **Hardware Config → Receipt Printer**, each installation can change the shop name, address, phone, tagline and logo for its own shop.
+The default shop details are Jummat Mosque Gate, Palluja Market Jimeta and 09060398994. In **Hardware Config → Receipt Printer**, each installation can change the shop name, address, phone, tagline, receipt notes and logo for its own shop.
+
+## Sales and Day Book in this bundle
+
+- A Day Book sale can contain as many inventory items as needed. The written note is a numbered list in receipt order, with quantity, price and line total.
+- A Day Book sale can be backdated. The date and time fields are optional; leaving them blank records the current time. Once approved, the written date and time no longer change.
+- Choosing credit in Sales or Day Book opens a customer contract form. It records the full sale value, part payment and settlement date.
+- Credit sales remain clearly marked UNPAID on the receipt until settled.
+- When a contract is fully settled in the Customer tab, a final PAID IN FULL receipt is created in Sales Records. The earlier unpaid receipt is crossed off but kept for evidence. Stock is not reduced a second time and reports count the sale once.
+- Settlement logs with date and time appear in the Customer tab.
+- The Sales Journal shows stock on the Credit side and sales or approved expenses on the Debit side, including closing and brought-down balances.
 
 A thin seasonal greeting passes across the top from 8 December to 3 January, for three days before and after Ramadan/Eid, and for three days before and after Sallah. The greetings use green text and plain warm wording from Dronebug Technologies and Services.
 
@@ -49,7 +59,7 @@ Islamic dates were confirmed from the Fiqh Council of North America calculated c
 - **Customer Analytics**: Purchase history and loyalty point management 
 - **Inventory Reports**: Stock levels, reorder alerts, product performance
 - **Financial Statements**: Revenue, expenses, profit/loss tracking
-- **Sales Journal**: Daily / weekly / monthly / custom date-interval stock-and-sales book with `Date | Items | Debit | Credit` columns. Debit opens the day with the Maximum Stock Value and records each added-stock event; credit records Sales by Cash, POS/Card, Transfer and Credit. `Value of Stock − Total Sales = Balance c/d`, carried forward as the next day's `Balance b/d` until the next inventory addition. Restocks and sales update the page instantly; A4 print preview (PNG/PDF) and CSV export share the financial statement's letterhead and footer.
+- **Sales Journal**: Daily / weekly / monthly / custom date-interval stock-and-sales book with `Date | Items | Debit | Credit` columns. Credit opens the day with the Maximum Stock Value and records each added-stock event; Debit records Sales by Cash, POS/Card, Transfer, Credit and approved expenses. `Value of Stock − Total Sales = Balance c/d`, carried forward as the next day's `Balance b/d` until the next inventory addition. Closing and brought-down balances follow the same reversed rule, and totals still balance. Restocks and sales update the page instantly; A4 print preview (PNG/PDF) and CSV export share the financial statement's letterhead and footer.
 - **Export Capabilities**: Data export for external analysis
 
 ### Receipt & Printing
@@ -180,9 +190,17 @@ Islamic dates were confirmed from the Fiqh Council of North America calculated c
 - **Customizable**: Adaptable to different business needs
 - **Professional**: Enterprise-grade features at small business scale
 
+## Windows installer
+
+The release installer is `bundle/Senior Citizen Storebox_2.3.0_x64-setup.exe`.
+
+- Size: 7,420,116 bytes
+- MD5: `0251320f1af81bc59a3f28a03b8faa9e`
+- SHA-256: `9f58702307fadaf0fc6d31fec57085580ba32c67341b30b7172e68ab0e1babbb`
+
 ## Version History
 
-- **2.3.0 — Babaji Enterprise Storebox bundle** — Offline-only custom bundle. Rebranded the app name, icons, splash, receipts, reports, backups and installer to Babaji Enterprise Storebox. The Cloud Sync page now shows a coming-soon pre-order promotion with Professional, Ultimate and Royal Elite plans. Jimeta address and 08136292223 are the editable shop defaults. Windows installer: `Babaji Enterprise Storebox_2.3.0_x64-setup.exe`, 5,936,716 bytes, MD5 `5ff03226244444da785ee8cff14ed796`.
+- **2.3.0 — Senior Citizen Storebox bundle** — Offline-only custom bundle. Rebranded the app name, icons, splash, receipts, reports, backups and installer to Senior Citizen Storebox. The Cloud Sync page shows a coming-soon pre-order promotion with Professional, Ultimate and Royal Elite plans. Jummat Mosque Gate, Palluja Market Jimeta and 09060398994 are the editable shop defaults. Day Book sales support unlimited items, a serial item note and optional backdating. Credit sales open a customer contract form, show unpaid status on the receipt, create a final paid receipt on settlement, keep the old receipt for evidence and count the sale once in reports. The Sales Journal places stock on Credit and sales or expenses on Debit.
 - **2.3.0 — base release** — Added QR phone connection, hidden install links, device lock across branches, branch identity, hard tier business limits, regenerated icons and a shared desktop/mobile/PWA identity build step.
 - **2.2.1** — Corrected the product identity everywhere, moved external addresses into an ignored encoded configuration file, and made sync carry the full record history from oldest to newest.
 - **2.2.0** — Added annual Cloud Sync, phone/PWA access, pairing code, two-device limit, business tiers, negative-stock handling, 30-day activity history and seasonal greetings.
@@ -227,9 +245,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## About
 
 **Developed by**: Dronebug Technologies & Services
-**For**: Babaji Enterprise Storebox
-**Main shop address**: Shop No. 5 Near Zone A Pallujia Market, Jimeta
-**Main phone / WhatsApp**: 08136292223
+**For**: Senior Citizen Storebox
+**Main shop address**: Jummat Mosque Gate, Palluja Market Jimeta.
+**Main phone / WhatsApp**: 09060398994
 **Purpose**: Offline point of sale, inventory and records for phone and phone accessory shops
 
 ## Support

@@ -15,6 +15,7 @@ import {
   Product,
   SaleRecord,
   StockMovement,
+  isCountedSale,
 } from '../types';
 
 const at = (localIso: string): number => Date.parse(localIso);
@@ -353,7 +354,7 @@ describe('v2.1.2 ledger — four-column notebook rows', () => {
     ]);
   });
 
-  test('negative balance closes on the debit side and opens the next day as credit', () => {
+  test('negative balance closes on the credit side and opens the next day as debit', () => {
     const sales = [makeSale({
       paymentMethod: 'Store Credit / Account',
       totalAmount: 1500,
@@ -374,10 +375,10 @@ describe('v2.1.2 ledger — four-column notebook rows', () => {
     const close = view.rows.find((row) => row.kind === 'close');
     const broughtDown = view.rows.find((row) => row.kind === 'brought-down');
     const total = view.rows.find((row) => row.kind === 'total');
-    expect(close?.debit).toBe(500);
-    expect(close?.credit).toBe(0);
-    expect(broughtDown?.debit).toBe(0);
-    expect(broughtDown?.credit).toBe(500);
+    expect(close?.debit).toBe(0);
+    expect(close?.credit).toBe(500);
+    expect(broughtDown?.debit).toBe(500);
+    expect(broughtDown?.credit).toBe(0);
     expect(total?.debit).toBe(1500);
     expect(total?.credit).toBe(1500);
   });
@@ -396,7 +397,7 @@ describe('v2.1.2 ledger — four-column notebook rows', () => {
     expect(rows[0]).toEqual(['Date', 'Items', 'Debit', 'Credit']);
     expect(rows.every((row) => row.length === 4)).toBe(true);
     const cashRow = rows.find((row) => row[1] === 'Sales by Cash');
-    expect(cashRow?.[3]).toBe('1500.00');
+    expect(cashRow?.[2]).toBe('1500.00');
   });
 });
 
@@ -507,5 +508,37 @@ describe('v2.1.2 ledger — weekly, monthly and interval views', () => {
     expect(interval.salesTotal).toBe(5000);
     expect(interval.closing).toBe(9000);
     expect(interval.split).toMatchObject({ posCard: 2000, transfer: 3000, total: 5000 });
+  });
+
+  test('settled evidence receipts stay on file but are counted only once', () => {
+    const original = makeSale({
+      id: 's-old',
+      receiptNo: 'R-1',
+      date: '2026-01-01',
+      timestamp: at('2026-01-01T12:00:00'),
+      supersededBy: 'R-2',
+    });
+    const settlement = makeSale({
+      id: 's-final',
+      receiptNo: 'R-2',
+      date: '2026-01-01',
+      timestamp: at('2026-01-01T14:00:00'),
+      isSettlementCopy: true,
+    });
+
+    expect(isCountedSale(original)).toBe(false);
+    expect(isCountedSale(settlement)).toBe(true);
+
+    const journal = buildLedgerView({
+      mode: 'daily',
+      from: '2026-01-01',
+      to: '2026-01-01',
+      baseline,
+      sales: [original, settlement],
+      movements: [],
+      today: '2026-01-01',
+    });
+    expect(journal.salesTotal).toBe(1000);
+    expect(journal.rows.filter((row) => row.kind === 'sale')).toHaveLength(1);
   });
 });

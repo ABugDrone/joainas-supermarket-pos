@@ -7,6 +7,7 @@ import {
   Expenditure,
   Product,
   SaleRecord,
+  isCountedSale,
   isUncountedKind,
 } from '../../types';
 import { buildSaleDisplay } from '../saleLines';
@@ -346,7 +347,11 @@ export function buildDailyPackBytes(
   const packReceipt = (r: unknown) => `${tag}/${String(r || '').trim()}`;
   const packId = `${tag}-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
   const window = dailyPackWindow(period, now);
-  const salesInWindow = payload.sales.filter((s) => inPeriod(s.date, window));
+  // A crossed-off credit receipt stays on the device as evidence. Its final
+  // settlement receipt carries the sale value, so packs must not export both.
+  const salesInWindow = payload.sales.filter(
+    (s) => isCountedSale(s) && inPeriod(s.date, window)
+  );
   const expensesInWindow = payload.expenditures.filter((e) => inPeriod(e.date, window));
   const bookInWindow = (dayBook || []).filter((e) => inPeriod(e.date, window));
 
@@ -362,7 +367,7 @@ export function buildDailyPackBytes(
       ['From', window.from || 'Beginning'],
       ['To', window.to],
       ['Receipt Prefix', `${tag}/`],
-      ['Format', 'Babaji Daily Pack v1'],
+      ['Format', 'Senior Citizen Daily Pack v1'],
     ]
   );
 
@@ -492,7 +497,7 @@ export function toPdfBytes(table: DataTable, subtitle?: string): Uint8Array {
   const pageWidth = doc.internal.pageSize.getWidth();
 
   doc.setFontSize(14);
-  doc.text(`Babaji Enterprise Storebox — ${table.title}`, 40, 40);
+  doc.text(`Senior Citizen Storebox — ${table.title}`, 40, 40);
   doc.setFontSize(9);
   doc.setTextColor(90);
   doc.text(

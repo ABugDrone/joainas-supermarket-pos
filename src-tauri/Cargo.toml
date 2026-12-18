@@ -1,7 +1,7 @@
 [package]
 name = "senior-citizen-accessories-pos"
 version = "2.3.0"
-description = "Babaji Enterprise Storebox Inventory Management System with Cloud Sync"
+description = "Senior Citizen Storebox - Mobile Phone Accessories, Wholesale and Retail"
 authors = ["Dronebug Technologies & Services"]
 edition = "2021"
 rust-version = "1.77"

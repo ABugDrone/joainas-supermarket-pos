@@ -10,8 +10,8 @@
  * divided by the cash/transfer amounts the cashier entered. Sales older than
  * the baseline creation timestamp stay in the previous books.
  */
-import { LedgerBaseline, Product, SaleRecord, StockMovement } from '../types';
-import { isPackProduct } from '../types';
+import { Expenditure, LedgerBaseline, Product, SaleRecord, StockMovement } from '../types';
+import { isCountedSale, isPackProduct } from '../types';
 import {
   effectivePieceRetailPrice,
   pieceRetailPrice,
@@ -210,8 +210,12 @@ const saleTimestamp = (s: SaleRecord): number => {
 };
 
 /** Sales recorded before the books opened belong to the old books. */
-export const isLedgerSale = (sale: SaleRecord, baseline: LedgerBaseline): boolean =>
-  saleTimestamp(sale) >= baseline.createdAt;
+export const isLedgerSale = (sale: SaleRecord, baseline: LedgerBaseline): boolean => {
+  // v2.3.1 — a crossed-off credit receipt stays for evidence but must not be
+  // counted again. Its settlement replacement carries the same sale value.
+  if (!isCountedSale(sale)) return false;
+  return saleTimestamp(sale) >= baseline.createdAt;
+};
 
 /**
  * Build one day block per calendar day from baseline.date to endDate.
@@ -272,6 +276,7 @@ export type LedgerRowKind =
   | 'opening'
   | 'restock'
   | 'sale'
+  | 'expense'
   | 'close'
   | 'total'
   | 'brought-down';
@@ -299,6 +304,7 @@ export interface LedgerView {
   opening: number;
   restockTotal: number;
   salesTotal: number;
+  expenseTotal: number;
   split: SaleSplit;
   closing: number;
   broughtDownDate: string;
@@ -313,6 +319,7 @@ export interface BuildLedgerViewArgs {
   baseline: LedgerBaseline;
   sales: SaleRecord[];
   movements: StockMovement[];
+  expenses?: Expenditure[];
   today: string;
 }
 
@@ -339,6 +346,15 @@ const saleRows = (split: SaleSplit, date: string): LedgerRow[] =>
     debit: 0,
     credit: roundMoney(split[p.key]),
     kind: 'sale' as const,
+  }));
+
+const expenseRows = (expenses: Expenditure[]): LedgerRow[] =>
+  expenses.map((e) => ({
+    date: e.date,
+    item: `Day Book Expense — ${e.description}`,
+    debit: 0,
+    credit: roundMoney(Math.max(0, Number(e.amount) || 0)),
+    kind: 'expense' as const,
   }));
 
 /**
@@ -383,6 +399,7 @@ export function buildLedgerView({
   baseline,
   sales,
   movements,
+  expenses = [],
   today,
 }: BuildLedgerViewArgs): LedgerView {
   const safeFrom = from <= to ? from : to;
@@ -411,8 +428,10 @@ export function buildLedgerView({
   split.transfer = roundMoney(split.transfer);
   split.credit = roundMoney(split.credit);
   split.total = roundMoney(split.cash + split.posCard + split.transfer + split.credit);
-  const closing = roundMoney(opening + restockTotal - split.total);
-  const hasEvents = effectiveDays.some((d) => d.restocks.length > 0 || d.sales.length > 0);
+  const inRangeExpenses = expenses.filter((e) => e.date >= effectiveFrom && e.date <= lastDay);
+  const expenseTotal = roundMoney(inRangeExpenses.reduce((s, e) => s + Math.max(0, Number(e.amount) || 0), 0));
+  const closing = roundMoney(opening + restockTotal - split.total - expenseTotal);
+  const hasEvents = effectiveDays.some((d) => d.restocks.length > 0 || d.sales.length > 0) || inRangeExpenses.length > 0;
 
   let eventRows: LedgerRow[];
   if (mode === 'daily') {
@@ -424,6 +443,7 @@ export function buildLedgerView({
       ...early.map(restockRow),
       ...saleRows(first.split, first.date),
       ...late.map(restockRow),
+      ...expenseRows(inRangeExpenses),
     ];
   } else {
     // Weekly / monthly / interval = ONE combined ledger: one opening, all
@@ -431,7 +451,11 @@ export function buildLedgerView({
     const allRestocks = effectiveDays
       .flatMap((d) => d.restocks)
       .sort((a, z) => a.timestamp - z.timestamp);
-    eventRows = [...allRestocks.map(restockRow), ...saleRows(split, last.date)];
+    eventRows = [
+      ...allRestocks.map(restockRow),
+      ...saleRows(split, last.date),
+      ...expenseRows(inRangeExpenses),
+    ];
   }
 
   const openingRow: LedgerRow = {
@@ -461,18 +485,28 @@ export function buildLedgerView({
     kind: 'total',
   };
 
+  // v2.3.1 — the business ledger keeps stock on the Credit side and sales or
+  // expenses on the Debit side. Reverse every prepared row, including the
+  // closing and brought-down lines, so the rule applies uniformly.
+  const reversedRows = [...bodyRows, tail[0], totalRow, tail[2]].map((row) => ({
+    ...row,
+    debit: row.credit,
+    credit: row.debit,
+  }));
+
   return {
     mode,
     from: safeFrom,
     to: safeTo,
     effectiveFrom,
     bookOpenedDate: baseline.date,
-    rows: [...bodyRows, tail[0], totalRow, tail[2]],
-    debitTotal: debitBeforeTotal,
-    creditTotal: creditBeforeTotal,
+    rows: reversedRows,
+    debitTotal: creditBeforeTotal,
+    creditTotal: debitBeforeTotal,
     opening,
     restockTotal,
     salesTotal: split.total,
+    expenseTotal,
     split,
     closing,
     broughtDownDate,

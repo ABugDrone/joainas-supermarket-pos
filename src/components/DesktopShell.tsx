@@ -798,7 +798,7 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({
         {/* Bottom Status Bar */}
         <footer className="bg-[var(--bg-header)] border-t border-[var(--border-color)] px-6 py-2 flex items-center justify-between text-xs shrink-0">
           <div className="flex items-center gap-4 text-[var(--text-muted)]">
-            <span>{brandName} • Inventory Management • Saved on this device</span>
+            <span>{brandName} • Mobile Phone Accessories • Saved on this device</span>
             <button
               onClick={onOpenDevModal}
               className="text-[var(--accent-color)] hover:underline font-medium transition"

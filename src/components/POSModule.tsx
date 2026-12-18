@@ -18,6 +18,7 @@ import { applyStockAddition, resolveDepletedStockAction } from '../utils/stock';
 import { cartToLines, reconcileCart, PosWorkspace } from '../utils/workspace';
 import { hasActiveClockOverride } from '../utils/clockOverride';
 import { DepletedStockPopup } from './DepletedStockPopup';
+import { CreditContractModal } from './CreditContractModal';
 import { StockAdjustModal } from './StockAdjustModal';
 import { buildSaleDisplay } from '../utils/saleLines';
 import { resolvePackRates } from '../utils/packPricing';
@@ -144,6 +145,8 @@ export const POSModule: React.FC<POSModuleProps> = ({
   // v2.0.8 — cash sale discount (fixed token off the total) + pay/credit mode
   const [cashDiscount, setCashDiscount] = React.useState<number>(0);
   const [paymentMode, setPaymentMode] = React.useState<'full' | 'credit'>('full');
+  const [creditModalOpen, setCreditModalOpen] = React.useState(false);
+  const [pendingCheckout, setPendingCheckout] = React.useState<{ saveOnly?: boolean } | null>(null);
   // v2.1.0 — percentage discounts / seasonal coupons. One per product line
   // (stored on the cart item) and one for the whole bill (below).
   const [billDiscountPercent, setBillDiscountPercent] = React.useState<number>(0);
@@ -933,9 +936,18 @@ export const POSModule: React.FC<POSModuleProps> = ({
   };
 
   // Final Checkout Execution — supports saveOnly vs printAndSave
-  const handleCheckout = (opts?: { saveOnly?: boolean }) => {
+  const handleCheckout = (
+    opts?: { saveOnly?: boolean },
+    credit?: { partPayment: number; settlementDate: string }
+  ) => {
     if (cart.length === 0) {
       showToast('Cart is empty! Add items before completing sale.', 'warning');
+      return;
+    }
+
+    if (paymentMode === 'credit' && !credit) {
+      setPendingCheckout(opts || {});
+      setCreditModalOpen(true);
       return;
     }
 
@@ -995,7 +1007,7 @@ export const POSModule: React.FC<POSModuleProps> = ({
         else if (diff < 0) note = `Balance due ${formatNaira(Math.abs(diff))}`;
       }
     } else if (paymentMethod === 'Store Credit / Account' || paymentMode === 'credit') {
-      effectiveAdvance = 0;
+      effectiveAdvance = Math.max(0, Math.min(totalAmount, credit?.partPayment || 0));
     } else {
       effectiveAdvance = totalAmount;
     }
@@ -1019,6 +1031,8 @@ export const POSModule: React.FC<POSModuleProps> = ({
       billCouponCode: financials.billCouponCode,
       totalDiscount: financials.totalDiscount,
       paymentMode,
+      partPayment: credit?.partPayment,
+      settlementDate: credit?.settlementDate || undefined,
       advancePayment: effectiveAdvance,
       balanceDue,
       paymentMethod: paymentMethod as any,
@@ -2281,6 +2295,23 @@ export const POSModule: React.FC<POSModuleProps> = ({
         onClose={() => setRestockForSale(null)}
         onSave={handleRestockForSale}
       />
+
+      {creditModalOpen && (
+        <CreditContractModal
+          customerName={selectedCustomer?.fullName || 'General Customer'}
+          total={payableTotal}
+          onClose={() => {
+            setCreditModalOpen(false);
+            setPendingCheckout(null);
+          }}
+          onConfirm={(partPayment, settlementDate) => {
+            setCreditModalOpen(false);
+            const opts = pendingCheckout || {};
+            setPendingCheckout(null);
+            handleCheckout(opts, { partPayment, settlementDate });
+          }}
+        />
+      )}
       </div>
     </div>
   );

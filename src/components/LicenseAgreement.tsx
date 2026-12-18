@@ -133,7 +133,7 @@ export const LicenseAgreement: React.FC<LicenseAgreementProps> = ({ onAgree, onD
             </button>
           </div>
           <p className="mt-4 text-center text-[10px] text-[var(--text-muted)]">
-            {EDITION.shortName} v{EDITION.version} • Inventory Management System
+            {EDITION.shortName} v{EDITION.version} • Mobile Phone Accessories, Wholesale and Retail
           </p>
         </div>
       </div>

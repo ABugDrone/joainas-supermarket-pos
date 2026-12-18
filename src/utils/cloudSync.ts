@@ -92,13 +92,13 @@ export interface CloudSnapshot {
   records: Record<CloudKind, Array<Record<string, any>>>;
 }
 
-const OUTBOX_KEY = 'babaji_cloud_outbox_v2';
-const DEVICES_KEY = 'babaji_cloud_devices_v2';
-const DEVICE_RECORDS_KEY = 'babaji_cloud_device_records_v2';
-const PAIRING_KEY = 'babaji_cloud_pairing_v2';
-const ENABLED_KEY = 'babaji_cloud_enabled_v2';
-const VERIFIED_KEY = 'babaji_cloud_verified_v2';
-const DEVICE_CHANGE_KEY = 'babaji_cloud_device_change_v2';
+const OUTBOX_KEY = 'senior-citizen_cloud_outbox_v2';
+const DEVICES_KEY = 'senior-citizen_cloud_devices_v2';
+const DEVICE_RECORDS_KEY = 'senior-citizen_cloud_device_records_v2';
+const PAIRING_KEY = 'senior-citizen_cloud_pairing_v2';
+const ENABLED_KEY = 'senior-citizen_cloud_enabled_v2';
+const VERIFIED_KEY = 'senior-citizen_cloud_verified_v2';
+const DEVICE_CHANGE_KEY = 'senior-citizen_cloud_device_change_v2';
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -250,7 +250,7 @@ export interface CloudPairing {
 export function createCloudPairing(businessName: string, deviceLabel: string): CloudPairing {
   const pairing: CloudPairing = {
     token: `pair-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-    businessName: businessName.trim() || 'Babaji Enterprise Storebox',
+    businessName: businessName.trim() || 'Senior Citizen Storebox',
     deviceLabel,
     createdAt: Date.now(),
   };

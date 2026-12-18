@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, Printer, FileDown, Calendar, CalendarRange, Info } from 'lucide-react';
 import {
+  Expenditure,
   LedgerBaseline,
   Product,
   SaleRecord,
@@ -29,6 +30,7 @@ import { LedgerModal } from './LedgerModal';
 
 interface LedgerReportProps {
   sales: SaleRecord[];
+  expenditures: Expenditure[];
   products: Product[];
   stockMovements: StockMovement[];
   baseline: LedgerBaseline | null;
@@ -62,6 +64,7 @@ type QuickFilterId = 'today' | 'yesterday' | 'last7' | 'thisMonth' | 'custom';
 
 export const LedgerReport: React.FC<LedgerReportProps> = ({
   sales,
+  expenditures,
   products,
   stockMovements,
   baseline,
@@ -106,9 +109,10 @@ export const LedgerReport: React.FC<LedgerReportProps> = ({
         baseline: bookBaseline,
         sales,
         movements: stockMovements,
+        expenses: expenditures,
         today,
       }),
-    [mode, range, bookBaseline, sales, stockMovements, today]
+    [mode, range, bookBaseline, sales, stockMovements, expenditures, today]
   );
 
   const yesterday = React.useMemo(() => addDays(today, -1), [today]);
